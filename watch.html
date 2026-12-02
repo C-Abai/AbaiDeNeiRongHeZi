@@ -18,12 +18,12 @@
     font-size: 12px; font-weight: 700; padding: 7px 10px; border-radius: 8px; white-space: nowrap; }
   #bar button:active { background: #06a852; }
   #frame { position: fixed; left: 0; right: 0; bottom: 0; width: 100%;
-    border: 0; background: #000; }
-  /* v98：iframe 加载期间的占位提示，避免纯黑屏「卡住」观感；frame load 后淡出 */
+    border: 0; background: #000; z-index: 1; }
+  /* v100：占位层改半透明——iframe 已有画面时能透出来，不再「明明加载好了还挡着转圈」 */
   #loading { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
     display: flex; align-items: center; justify-content: center; gap: 9px;
-    background: #0b0d10; color: #8b929c; font-size: 13px;
-    transition: opacity .25s ease; }
+    background: rgba(11, 13, 16, .58); color: #d7dce3; font-size: 13px;
+    transition: opacity .18s ease; }
   #loading .spin { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.18);
     border-top-color: #07c160; border-radius: 50%; animation: cbspin .7s linear infinite; }
   @keyframes cbspin { to { transform: rotate(360deg); } }
@@ -55,10 +55,23 @@
     }
     layout();
     window.addEventListener('resize', layout);
-    // v98：iframe 真正加载出来后再淡出占位，消除「黑屏延迟一下」的观感
-    frame.addEventListener('load', function () { loading.classList.add('hide'); });
-    // 兜底：部分站点跨域/无 load 事件，8s 后强制收起占位，避免一直转圈
-    setTimeout(function () { loading.classList.add('hide'); }, 8000);
+    // v100：iframe 有内容即淡出（load 事件通常要等全部广告脚本，太慢）
+    var hideTimer = null;
+    function hideLoading() { clearTimeout(hideTimer); loading.classList.add('hide'); }
+    frame.addEventListener('load', hideLoading);
+    // iframe 首帧绘制探测：部分站点资源多、load 迟迟不来，用短轮询检查是否已有可见内容
+    // （跨域读 contentDocument 会抛错，属正常；命中即认定为已出画面）
+    var probe = 0;
+    var probeTimer = setInterval(function () {
+      probe++;
+      try {
+        var doc = frame.contentDocument;
+        if (doc && doc.body && (doc.body.innerText || '').trim().length > 0) { hideLoading(); clearInterval(probeTimer); return; }
+      } catch (e) {}
+      if (probe >= 12) clearInterval(probeTimer); // 最多探测 1.2s
+    }, 100);
+    // 兜底：1.2s 后强制收起占位，让 iframe 自己呈现（保留轻量提示但不长时间挡路）
+    hideTimer = setTimeout(hideLoading, 1200);
     if (url) {
       // 提前与目标站点建立连接，缩短 iframe 首包等待
       try {
@@ -82,8 +95,8 @@
         var bar = document.getElementById('bar'), tip = bar.querySelector('.tip');
         bar.style.background = 'rgba(255,255,255,.92)';
         tip.style.color = '#4a525d';
-        loading.style.background = '#eef0f3';
-        loading.style.color = '#6b7280';
+        loading.style.background = 'rgba(244,246,249,.72)';
+        loading.style.color = '#5b6470';
       }
     } catch (e) {}
 

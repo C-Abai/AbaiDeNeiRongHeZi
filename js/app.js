@@ -259,7 +259,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=99').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=100').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -783,7 +783,38 @@
     });
   }
 
+  // 【v100】影视站点点击前预热：进入黑科技栏时提前解析 DNS + 建立 TLS 连接，
+  // 用户点开 watch.html 后 iframe 直接取数据，省掉「点击后才建连」的几百毫秒空等。
+  // 只预热影视类分组的站点（走 watch.html 的那些），普通外链不预热、不浪费资源。
+  let watchPreconnected = false;
+  function preconnectWatchSites() {
+    if (watchPreconnected) return;
+    watchPreconnected = true;
+    try {
+      const groups = (content.config && content.config.linkGroups) || [];
+      const links = (content.config && content.config.links) || [];
+      const origins = new Set();
+      links.forEach(function (l) {
+        const g = groups.find(function (x) { return x.id === l.groupId; });
+        if (!g || !/影视|视频|tv|电影|追剧|影视合集|影音/i.test(g.name || '')) return;
+        if (!/^https?:\/\//i.test(l.url || '')) return;
+        try { origins.add(new URL(l.url).origin); } catch (e) {}
+      });
+      origins.forEach(function (o) {
+        const pre = document.createElement('link');
+        pre.rel = 'preconnect';
+        pre.href = o;
+        document.head.appendChild(pre);
+        const dns = document.createElement('link');
+        dns.rel = 'dns-prefetch';
+        dns.href = o;
+        document.head.appendChild(dns);
+      });
+    } catch (e) {}
+  }
+
   function renderTech(main) {
+    preconnectWatchSites(); // v100：影视站点域名提前建连，点击后秒进
     const extra = bannerHtml() + techExtraHtml(); // 顶部横幅轮播（自动滑动卡片）
     renderList(main, 'tech', '黑科技 · 文章', extra);
     bindTechExtra(main);
