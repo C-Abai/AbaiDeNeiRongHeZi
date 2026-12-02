@@ -263,7 +263,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=102').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=103').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -381,7 +381,8 @@
     const all = cfgLinks.concat(localLinks().map(function (l) { const o = Object.assign({}, l); o.__local = true; return o; }));
     return all.filter(function (l) {
       const g = groups.find(function (x) { return x.id === l.groupId; });
-      const hay = [l.title, l.description, l.url, g && g.name].join(' ').toLowerCase();
+      // v103：不检索网址，只匹配名称/介绍/分组名。私密网址不因关键词命中而暴露。
+      const hay = [l.title, l.description, g && g.name].join(' ').toLowerCase();
       return hay.indexOf(kw) !== -1;
     });
   }
@@ -415,11 +416,16 @@
       html += '<div class="section-title">快捷站点 · ' + links.length + '</div>';
       html += links.map(function (l) {
         const g = groups.find(function (x) { return x.id === l.groupId; });
-        return '<div class="card sr-item" data-srlink="' + esc(l.id) + '"><div class="card-body">'
+        // v103：复刻公开端卡片样式（带图标），网址遵循后台 showUrl 开关，未勾选展示的一律不外泄
+        const ic = l.icon ? '<div class="link-ic-wrap"><img class="link-ic" src="' + esc(l.icon) + '" alt=""/></div>' : '';
+        return '<div class="card sr-item" data-srlink="' + esc(l.id) + '">'
+          + ic
+          + '<div class="card-body">'
           + '<div class="card-title">' + hlKw(l.title, kw) + '</div>'
           + '<p class="card-desc">' + hlKw(l.description || '', kw) + '</p>'
           + (g ? '<p class="card-desc">' + hlKw(g.name, kw) + '</p>' : '')
-          + '<p class="card-desc sr-url">' + hlKw(l.url || '', kw) + '</p></div></div>';
+          + (l.showUrl !== false ? '<p class="card-desc sr-url">' + hlKw(l.url || '', kw) + '</p>' : '')
+          + '</div></div>';
       }).join('');
     }
     if (tools.length) {
