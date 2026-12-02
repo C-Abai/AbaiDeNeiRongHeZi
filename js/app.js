@@ -198,7 +198,11 @@
     $('#siteDesc').textContent = (content.config && content.config.siteDesc) || '';
     applyEffectiveTheme();
     if (content.config && content.config.icon) CBStore.applyIcon(content.config.icon);
-    if (!painted) { bindTabs(); painted = true; }
+    if (!painted) {
+      bindTabs(); bindGlobalSearch(); painted = true;
+      // 首屏 DOM 布局完成后再量一次水滴位置（首次同步 paint 时 nav 可能还没布局）
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { moveNavThumb(false); });
+    }
     syncTabs();
     render();
   }
@@ -259,7 +263,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=101').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=102').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -295,30 +299,159 @@
     handleInstall();
   }
 
+  // v102：底部导航水滴高亮——把 .nav-thumb 滑到选中项并做水滴形变
+  function moveNavThumb(animate) {
+    const nav = $('#bottomNav'), thumb = $('#navThumb');
+    if (!nav || !thumb) return;
+    const active = nav.querySelector('.nav-item.active');
+    if (!active) return;
+    thumb.style.width = active.offsetWidth + 'px';
+    thumb.style.setProperty('--nx', active.offsetLeft + 'px');
+    if (animate) { thumb.classList.remove('drop'); void thumb.offsetWidth; thumb.classList.add('drop'); }
+  }
+
   function bindTabs() {
-    document.querySelectorAll('.tab').forEach(function (b) {
+    document.querySelectorAll('.nav-item').forEach(function (b) {
       b.addEventListener('click', function () {
-        document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('active'); });
+        document.querySelectorAll('.nav-item').forEach(function (x) { x.classList.remove('active'); });
         b.classList.add('active');
         tab = b.dataset.tab;
         try { sessionStorage.setItem('cb_active_tab', tab); } catch (e) {}
+        moveNavThumb(true);       // 水滴移动到点击的导航键
+        b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+        clearGlobalSearch();      // 切栏目退出搜索态
         render();
       });
     });
+    window.addEventListener('resize', function () { moveNavThumb(false); });
   }
 
   // 让底部栏「选中态」与当前 tab 同步（用于刷新 / 恢复会话后高亮正确栏目）
   function syncTabs() {
-    document.querySelectorAll('.tab').forEach(function (x) {
+    document.querySelectorAll('.nav-item').forEach(function (x) {
       x.classList.toggle('active', x.dataset.tab === tab);
     });
+    moveNavThumb(false);
   }
 
   function render() {
     const main = $('#main');
+    syncSearchVisibility();   // v102：关于页隐藏搜索框
+    if (gSearchKw) { renderGlobalSearch(main); return; }  // 全局搜索态：覆盖当前栏目
     if (tab === 'article') renderList(main, 'article', '最新文章');
     else if (tab === 'tech') renderTech(main);
     else renderAbout(main);
+  }
+
+  // ==================== v102 全局搜索 ====================
+  // 顶部固定搜索框：检索文章（全部栏目）+ 快捷站点 + 黑科技小工具，命中关键词高亮。
+  let gSearchKw = '';
+  function syncSearchVisibility() {
+    const box = $('#topSearch');
+    if (box) box.style.display = (tab === 'about') ? 'none' : '';
+  }
+  function clearGlobalSearch() {
+    gSearchKw = '';
+    const inp = $('#globalSearch');
+    if (inp) inp.value = '';
+    const clr = $('#globalSearchClear');
+    if (clr) clr.style.display = 'none';
+  }
+  function bindGlobalSearch() {
+    const inp = $('#globalSearch'), clr = $('#globalSearchClear');
+    if (!inp) return;
+    inp.addEventListener('input', function () {
+      gSearchKw = inp.value.trim();
+      if (clr) clr.style.display = inp.value ? '' : 'none';
+      if (tab === 'about') { tab = 'article'; syncTabs(); }
+      render();
+    });
+    if (clr) clr.addEventListener('click', function () { clearGlobalSearch(); render(); });
+  }
+  // 关键词高亮：先转义文本，再把命中的关键词包进 <mark>（大小写不敏感）
+  function hlKw(text, kw) {
+    const s = esc(text == null ? '' : String(text));
+    if (!kw) return s;
+    const ek = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    try { return s.replace(new RegExp('(' + ek + ')', 'ig'), '<mark class="hl">$1</mark>'); }
+    catch (e) { return s; }
+  }
+  function gLinkHit(kw, groups) {
+    const cfgLinks = (content.config && content.config.links) || [];
+    const all = cfgLinks.concat(localLinks().map(function (l) { const o = Object.assign({}, l); o.__local = true; return o; }));
+    return all.filter(function (l) {
+      const g = groups.find(function (x) { return x.id === l.groupId; });
+      const hay = [l.title, l.description, l.url, g && g.name].join(' ').toLowerCase();
+      return hay.indexOf(kw) !== -1;
+    });
+  }
+  function gToolHit(kw) {
+    let cfg = (content.config && content.config.tools);
+    if (!Array.isArray(cfg) || !cfg.length) cfg = (window.CBTools ? CBTools.engines() : []).map(function (e) { return { id: 't_' + e.id, name: e.name, engine: e.id, enabled: true }; });
+    return cfg.filter(function (t) { return t.enabled !== false && String(t.name || '').toLowerCase().indexOf(kw) !== -1; });
+  }
+  function renderGlobalSearch(main) {
+    const kw = gSearchKw.toLowerCase();
+    const groups = ((content.config && content.config.linkGroups) || []).concat(localGroups());
+    const posts = (content.posts || []).concat(localPosts()).filter(function (p) { return matchPost(p, kw); });
+    const links = gLinkHit(kw, groups);
+    const tools = gToolHit(kw);
+    const total = posts.length + links.length + tools.length;
+    let html = '<div class="search-sum">找到 <b>' + total + '</b> 条与「' + esc(gSearchKw) + '」相关的内容</div>';
+    if (!total) {
+      html += '<div class="empty">没有匹配的内容，换个关键词试试</div>';
+      main.innerHTML = html;
+      return;
+    }
+    if (posts.length) {
+      html += '<div class="section-title">文章 · ' + posts.length + '</div>';
+      html += posts.map(function (p) {
+        return '<div class="card sr-item" data-srpost="' + esc(p.id) + '"><div class="card-body">'
+          + '<div class="card-title">' + hlKw(p.title, kw) + '</div>'
+          + '<p class="card-desc">' + hlKw(p.summary || '', kw) + '</p></div></div>';
+      }).join('');
+    }
+    if (links.length) {
+      html += '<div class="section-title">快捷站点 · ' + links.length + '</div>';
+      html += links.map(function (l) {
+        const g = groups.find(function (x) { return x.id === l.groupId; });
+        return '<div class="card sr-item" data-srlink="' + esc(l.id) + '"><div class="card-body">'
+          + '<div class="card-title">' + hlKw(l.title, kw) + '</div>'
+          + '<p class="card-desc">' + hlKw(l.description || '', kw) + '</p>'
+          + (g ? '<p class="card-desc">' + hlKw(g.name, kw) + '</p>' : '')
+          + '<p class="card-desc sr-url">' + hlKw(l.url || '', kw) + '</p></div></div>';
+      }).join('');
+    }
+    if (tools.length) {
+      html += '<div class="section-title">黑科技小工具 · ' + tools.length + '</div>';
+      html += '<div class="tools-tiles">' + tools.map(function (t) {
+        return '<div class="tool-tile" data-srtool="' + esc(t.id) + '">' + hlKw(t.name, kw) + '</div>';
+      }).join('') + '</div>';
+    }
+    main.innerHTML = html;
+    bindSearchResults(main, groups, tools);
+  }
+  function bindSearchResults(main, groups, tools) {
+    main.querySelectorAll('[data-srpost]').forEach(function (c) {
+      c.addEventListener('click', function () { openDetail(c.dataset.srpost); });
+    });
+    main.querySelectorAll('[data-srlink]').forEach(function (c) {
+      c.addEventListener('click', function () {
+        const l = gLinkHit(gSearchKw.toLowerCase(), groups).find(function (x) { return x.id === c.dataset.srlink; });
+        if (!l) return;
+        const safeUrl = /^https?:\/\//i.test(l.url || '') ? l.url : '#';
+        const g = groups.find(function (x) { return x.id === l.groupId; });
+        const inWatch = !!g && /影视|视频|tv|电影|追剧|影视合集|影音/i.test(g.name || '');
+        if (inWatch) location.href = 'watch.html?url=' + encodeURIComponent(safeUrl) + '&name=' + encodeURIComponent(l.title || '影视');
+        else window.open(safeUrl, '_blank', 'noopener,noreferrer');
+      });
+    });
+    main.querySelectorAll('[data-srtool]').forEach(function (c) {
+      c.addEventListener('click', function () {
+        const t = tools.find(function (x) { return x.id === c.dataset.srtool; });
+        if (t) openTool(t);
+      });
+    });
   }
 
   // === 列表搜索 / 置顶折叠：状态与辅助 ===
@@ -426,10 +559,8 @@
   function renderList(main, category, title, extraHtml) {
     const all = CBStore.publicPosts(content, category).concat(localPostsAll());
     const kw = (searchState[category] || '').trim().toLowerCase();
-    let html = (category === 'article'
-      ? '<div class="post-search"><input id="postSearch" class="post-search-input" type="search" enterkeyhint="search" placeholder="搜索主题、标题或内容…" value="' + esc(searchState[category] || '') + '"/></div>'
-      : '')
-      + '<div id="postListWrap">' + listInnerHtml(category, all, title) + '</div>';
+    // v102：列表内局部搜索框已移除，统一用顶部全局搜索（覆盖文章/工具/快捷站点）
+    let html = '<div id="postListWrap">' + listInnerHtml(category, all, title) + '</div>';
     // 非文章分类（黑科技）在无搜索词时追加工具/链接区；有搜索词则只显示匹配文章
     if (extraHtml && !kw) html += extraHtml;
     if (category === 'article') html += localPostComposerHtml();

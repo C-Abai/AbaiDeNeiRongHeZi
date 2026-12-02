@@ -28,10 +28,10 @@
           <span id="siteTitle" data-page-node-id="7aLPgTG3aVCy0zw7ADJBMY">内容盒子</span>
           <span class="brand-sub" id="siteDesc" data-page-node-id="0pqqxLzJHfm5RKotIRmoWh" style="">我的自定义文章与黑科技小工具</span>
         </div>
-        <div class="tabs" data-page-node-id="EgF8euSTox8kkTSxdCwrhx">
-          <button class="tab active" data-tab="article" data-page-node-id="mX9VrJhdbOOiBJh2euJ0x0" style="white-space: pre-wrap;">文章​​</button>
-          <button class="tab" data-tab="tech" data-page-node-id="bGRJXcRzLA3up3Q6iGBshs">黑科技</button>
-          <button class="tab" data-tab="about" data-page-node-id="KkgvmEcOvE0rf455W43Hky">关于</button>
+        <div class="top-search" id="topSearch">
+          <span class="ts-ic" aria-hidden="true"></span>
+          <input id="globalSearch" class="ts-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜索文章、工具、快捷站点…" aria-label="全局搜索"/>
+          <button class="ts-clear" id="globalSearchClear" type="button" aria-label="清空搜索" style="display:none">×</button>
         </div>
       </div>
     </header>
@@ -42,6 +42,23 @@
     </div>
 
     <main class="main" id="main" data-page-node-id="Tbe6L0eteYLiepnQlUIiA3"><div class="section-title">最新文章</div><div class="card hero" data-id="p_seed1"><div class="card-cover"></div><div class="card-body"><div class="card-title">欢迎使用内容盒子<span class="pin-flag">置顶</span></div><p class="card-desc">一个可以装进手机的内容 App，文章和黑科技由你自由掌控，联网刷新即可同步。</p></div></div><div class="card" data-id="p_seed2"><div class="card-cover"></div><div class="card-body"><div class="card-title">如何把 App 装进手机</div><p class="card-desc">用手机浏览器打开后，点「添加到主屏幕」即可像原生 App 一样使用，还能离线。</p></div></div></main>
+
+    <!-- 底部玻璃导航：图标+文字，选中态水滴滑动高亮（v102） -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="主导航">
+      <span class="nav-thumb" id="navThumb" aria-hidden="true"></span>
+      <button class="nav-item active" data-tab="article" aria-label="文章">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5.5A1.5 1.5 0 0 1 4 20.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span>文章</span>
+      </button>
+      <button class="nav-item" data-tab="tech" aria-label="黑科技">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        <span>黑科技</span>
+      </button>
+      <button class="nav-item" data-tab="about" aria-label="关于">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>
+        <span>关于</span>
+      </button>
+    </nav>
   </div>
 
   <div class="overlay" id="overlay" data-page-node-id="xpzdNXDqcS2ysVZbCbYc8O">

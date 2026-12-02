@@ -1,4 +1,4 @@
-const CACHE = 'contentbox-v101';
+const CACHE = 'contentbox-v102';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,

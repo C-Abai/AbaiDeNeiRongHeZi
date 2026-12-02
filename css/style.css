@@ -547,7 +547,7 @@ input[type=range] { width: 100%; accent-color: var(--green); }
 .tool-toggle { cursor: pointer; }
 .tool-row .row { margin: 0; }
 .toast {
-  position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   background: #1f2329; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px;
   z-index: 80; opacity: 0; transition: opacity .2s; pointer-events: none;
 }
@@ -1219,3 +1219,112 @@ body.dim .bn-viewport { box-shadow: 0 4px 18px rgba(0,0,0,.4); }
 .bn-adm-meta { min-width: 0; flex: 1; }
 .bn-adm-meta .card-desc { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
 body.admin-dark .bn-thumb { border-color: rgba(255,255,255,.14); }
+
+/* ==================== v102 顶栏全局搜索 + 底部玻璃导航 ==================== */
+/* 顶栏搜索框：固定 header 内，圆角玻璃胶囊，浅/暗/壁纸主题通用 */
+.header .brand { font-size: 19px; }
+.top-search {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px; padding: 0 12px; height: 38px;
+  border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card-bg, var(--card));
+  transition: border-color .2s, box-shadow .2s;
+}
+.top-search:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(var(--green-rgb, 7, 193, 96), .14);
+}
+.top-search .ts-ic {
+  width: 15px; height: 15px; flex: none; border-radius: 50%;
+  border: 2px solid var(--muted); position: relative;
+}
+.top-search .ts-ic::after {
+  content: ''; position: absolute; right: -4px; bottom: -3px;
+  width: 7px; height: 2px; background: var(--muted); border-radius: 2px;
+  transform: rotate(45deg);
+}
+.top-search .ts-input {
+  flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
+  color: var(--text); font-size: 14px; font-family: inherit;
+  -webkit-appearance: none; appearance: none;
+}
+.top-search .ts-input::placeholder { color: var(--muted); }
+.top-search .ts-input::-webkit-search-cancel-button { display: none; }
+.top-search .ts-clear {
+  border: 0; background: rgba(138,143,153,.2); color: var(--muted);
+  width: 20px; height: 20px; border-radius: 50%; line-height: 18px;
+  font-size: 15px; flex: none; padding: 0;
+}
+body.has-wallpaper .top-search {
+  backdrop-filter: saturate(160%) blur(10px); -webkit-backdrop-filter: saturate(160%) blur(10px);
+}
+body.dim .top-search {
+  background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.13);
+}
+body.dim .top-search .ts-input { color: #f4f6f9; }
+body.dim .top-search .ts-input::placeholder { color: rgba(255,255,255,.45); }
+body.dim .top-search .ts-ic { border-color: rgba(255,255,255,.6); }
+body.dim .top-search .ts-ic::after { background: rgba(255,255,255,.6); }
+body.dim .top-search:focus-within { border-color: var(--green); }
+
+/* 底部玻璃胶囊导航：固定在底部居中，磨砂通透，选中态水滴滑动高亮 */
+.bottom-nav {
+  position: fixed; z-index: 40; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  transform: translateX(-50%);
+  width: calc(100% - 28px); max-width: 480px; height: 60px;
+  display: flex; align-items: center;
+  padding: 5px; border-radius: 999px;
+  background: rgba(255,255,255,var(--bar-alpha, .82));
+  border: 1px solid rgba(255,255,255,.55);
+  box-shadow: 0 8px 30px rgba(15,18,24,.18), inset 0 1px 0 rgba(255,255,255,.6);
+  backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
+}
+.nav-thumb {
+  position: absolute; top: 5px; left: 0; height: 50px; width: 33%;
+  border-radius: 999px; z-index: 0; pointer-events: none;
+  background: var(--green);
+  box-shadow: 0 4px 14px rgba(var(--green-rgb, 7, 193, 96), .42);
+  transform: translateX(var(--nx, 0px));
+  transition: transform .42s cubic-bezier(.22,1.2,.36,1), width .3s ease;
+}
+.nav-thumb.drop { animation: navDrop .45s cubic-bezier(.22,1.2,.36,1); }
+@keyframes navDrop {
+  0%   { transform: translateX(var(--nx,0)) scale(1,1) scaleX(1); }
+  35%  { transform: translateX(var(--nx,0)) scale(1.08,.82) scaleX(1.04); }
+  70%  { transform: translateX(var(--nx,0)) scale(.96,1.1) scaleX(.99); }
+  100% { transform: translateX(var(--nx,0)) scale(1,1) scaleX(1); }
+}
+.nav-item {
+  position: relative; z-index: 1; flex: 1; height: 50px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 0; background: transparent; color: var(--muted);
+  font-size: 11px; font-weight: 600; letter-spacing: .3px;
+  transition: color .25s;
+}
+.nav-item svg { width: 21px; height: 21px; transition: transform .25s; }
+.nav-item.active { color: #fff; }
+.nav-item.active svg { transform: translateY(-1px); }
+.nav-item.pop svg { animation: navPop .4s ease; }
+@keyframes navPop { 0%{transform:scale(1)} 45%{transform:scale(1.25) rotate(-8deg)} 100%{transform:scale(1)} }
+body.dim .bottom-nav {
+  background: rgba(20,23,30,var(--bar-alpha, .72));
+  border-color: rgba(255,255,255,.12);
+  box-shadow: 0 8px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+}
+body.dim .nav-item { color: rgba(255,255,255,.6); }
+body.dim .nav-item.active { color: #fff; }
+body.dim .nav-thumb { box-shadow: 0 4px 16px rgba(var(--green-rgb, 7, 193, 96), .55); }
+/* 底部导航占位：避免内容被遮挡 */
+.main { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+
+/* 全局搜索结果：命中关键词高亮 + 结果项 */
+.search-sum { font-size: 13px; color: var(--muted); margin: 4px 4px 12px; }
+.search-sum b { color: var(--green); }
+mark.hl {
+  background: rgba(255,214,0,.42); color: inherit; border-radius: 3px;
+  padding: 0 1px; font-weight: 700;
+}
+body.dim mark.hl { background: rgba(255,214,0,.38); color: #fff; }
+.sr-item { cursor: pointer; }
+.sr-url { word-break: break-all; opacity: .72; font-size: 12px !important; }
+.tools-tiles .tool-tile { cursor: pointer; }
