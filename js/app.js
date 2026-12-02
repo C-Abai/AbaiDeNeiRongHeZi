@@ -263,7 +263,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=103').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=104').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -305,8 +305,13 @@
     if (!nav || !thumb) return;
     const active = nav.querySelector('.nav-item.active');
     if (!active) return;
+    const oldLeft = parseFloat(thumb.style.getPropertyValue('--nx')) || 0;
+    const newLeft = active.offsetLeft;
+    // v104：记录形变方向——向右切时水滴右侧先伸出、左侧拖尾，向左切反之
+    thumb.classList.toggle('to-right', newLeft >= oldLeft);
+    thumb.classList.toggle('to-left', newLeft < oldLeft);
     thumb.style.width = active.offsetWidth + 'px';
-    thumb.style.setProperty('--nx', active.offsetLeft + 'px');
+    thumb.style.setProperty('--nx', newLeft + 'px');
     if (animate) { thumb.classList.remove('drop'); void thumb.offsetWidth; thumb.classList.add('drop'); }
   }
 
