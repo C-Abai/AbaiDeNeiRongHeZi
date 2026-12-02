@@ -1286,29 +1286,45 @@ body.dim .top-search .ts-ic { border-color: rgba(255,255,255,.6); }
 body.dim .top-search .ts-ic::after { background: rgba(255,255,255,.6); }
 body.dim .top-search:focus-within { border-color: var(--green); }
 
-/* 底部玻璃胶囊导航：固定在底部居中，磨砂通透，选中态水滴滑动高亮 */
+/* 底部玻璃胶囊导航：固定在底部居中，磨砂通透，选中态水滴滑动高亮。
+   v106：整体缩小下移；透明度按「浅色 / 有壁纸 / 暗调」三套主题分别适配，
+   避免压在壁纸上像贴了一块黑胶布。 */
 .bottom-nav {
-  position: fixed; z-index: 40; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  position: fixed; z-index: 40; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
   transform: translateX(-50%);
-  width: calc(100% - 28px); max-width: 480px; height: 60px;
+  width: calc(100% - 28px); max-width: 460px; height: 52px;
   display: flex; align-items: center;
-  padding: 5px; border-radius: 999px;
-  background: rgba(255,255,255,var(--bar-alpha, .82));
-  border: 1px solid rgba(255,255,255,.55);
-  box-shadow: 0 8px 30px rgba(15,18,24,.18), inset 0 1px 0 rgba(255,255,255,.6);
-  backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
+  padding: 4px; border-radius: 999px;
+  background: rgba(255,255,255,.62);
+  border: 1px solid rgba(255,255,255,.5);
+  box-shadow: 0 6px 22px rgba(15,18,24,.10), inset 0 1px 0 rgba(255,255,255,.55);
+  backdrop-filter: saturate(170%) blur(22px); -webkit-backdrop-filter: saturate(170%) blur(22px);
 }
-/* v104：位移与形变分层——外层平滑滑向目标（吸附过冲），内层水滴拉伸/挤压回弹。
-   旧版单层用 translateX(var(--nx)) 做动画，--nx 已被改成目标值，等于瞬间跳位再抖，没有飞过去的过程。 */
+/* 有壁纸时再透一档，让背景图从玻璃里透出来 */
+body.has-wallpaper .bottom-nav,
+body.wallpaper-full .bottom-nav {
+  background: rgba(255,255,255,.4);
+  border-color: rgba(255,255,255,.44);
+  box-shadow: 0 6px 20px rgba(15,18,24,.08), inset 0 1px 0 rgba(255,255,255,.45);
+}
+/* 暗调：深色玻璃同样降不透明度 + 强模糊，不再是一块实心黑 */
+body.dim .bottom-nav {
+  background: rgba(20,23,30,.44);
+  border-color: rgba(255,255,255,.1);
+  box-shadow: 0 6px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.05);
+}
+body.dim.has-wallpaper .bottom-nav,
+body.dim.wallpaper-full .bottom-nav { background: rgba(20,23,30,.36); }
+/* v104：位移与形变分层——外层平滑滑向目标（吸附过冲），内层水滴拉伸/挤压回弹。 */
 .nav-thumb {
-  position: absolute; top: 5px; left: 0; height: 50px; width: 33%;
-  border-radius: 18px; z-index: 0; pointer-events: none;
+  position: absolute; top: 5px; left: 0; height: 42px; width: 33%;
+  border-radius: 15px; z-index: 0; pointer-events: none;
   transform: translateX(var(--nx, 0px));
   transition: transform .58s cubic-bezier(.34, 1.28, .42, 1), width .3s ease;
 }
 .nav-thumb::before {
   content: ''; position: absolute; inset: 0;
-  border-radius: 18px;
+  border-radius: 15px;
   background: var(--green);
   box-shadow: 0 4px 14px rgba(var(--green-rgb, 7, 193, 96), .42);
 }
@@ -1316,41 +1332,36 @@ body.dim .top-search:focus-within { border-color: var(--green); }
 .nav-thumb.drop.to-left::before  { animation: navDropL .58s cubic-bezier(.3,.9,.3,1); }
 /* 向右吸：右侧先伸出、左侧拖尾；border-radius 四角随拉伸方向变形 */
 @keyframes navDropR {
-  0%   { transform: scale(1,1); border-radius: 18px; }
+  0%   { transform: scale(1,1); border-radius: 15px; }
   22%  { transform: scale(1.34,.74); border-radius: 58% 42% 42% 58%/50%; }
   58%  { transform: scale(1.12,.9); border-radius: 52% 48% 48% 52%/50%; }
-  82%  { transform: scale(.88,1.14); border-radius: 18px; }
-  100% { transform: scale(1,1); border-radius: 18px; }
+  82%  { transform: scale(.88,1.14); border-radius: 15px; }
+  100% { transform: scale(1,1); border-radius: 15px; }
 }
 @keyframes navDropL {
-  0%   { transform: scale(1,1); border-radius: 18px; }
+  0%   { transform: scale(1,1); border-radius: 15px; }
   22%  { transform: scale(1.34,.74); border-radius: 42% 58% 58% 42%/50%; }
   58%  { transform: scale(1.12,.9); border-radius: 48% 52% 52% 48%/50%; }
-  82%  { transform: scale(.88,1.14); border-radius: 18px; }
-  100% { transform: scale(1,1); border-radius: 18px; }
+  82%  { transform: scale(.88,1.14); border-radius: 15px; }
+  100% { transform: scale(1,1); border-radius: 15px; }
 }
 .nav-item {
-  position: relative; z-index: 1; flex: 1; height: 50px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  position: relative; z-index: 1; flex: 1; height: 42px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   border: 0; background: transparent; color: var(--muted);
-  font-size: 11px; font-weight: 600; letter-spacing: .3px;
+  font-size: 10px; font-weight: 600; letter-spacing: .3px;
   transition: color .25s;
 }
-.nav-item svg { width: 21px; height: 21px; transition: transform .25s; }
+.nav-item svg { width: 19px; height: 19px; transition: transform .25s; }
 .nav-item.active { color: #fff; }
 .nav-item.active svg { transform: translateY(-1px); }
 .nav-item.pop svg { animation: navPop .4s ease; }
 @keyframes navPop { 0%{transform:scale(1)} 45%{transform:scale(1.25) rotate(-8deg)} 100%{transform:scale(1)} }
-body.dim .bottom-nav {
-  background: rgba(20,23,30,var(--bar-alpha, .72));
-  border-color: rgba(255,255,255,.12);
-  box-shadow: 0 8px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
-}
 body.dim .nav-item { color: rgba(255,255,255,.6); }
 body.dim .nav-item.active { color: #fff; }
 body.dim .nav-thumb::before { box-shadow: 0 4px 16px rgba(var(--green-rgb, 7, 193, 96), .55); }
-/* 底部导航占位：避免内容被遮挡 */
-.main { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+/* 底部导航占位：避免内容被遮挡（导航缩小下移后同步收紧） */
+.main { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 
 /* 全局搜索结果：命中关键词高亮 + 结果项 */
 .search-sum { font-size: 13px; color: var(--muted); margin: 4px 4px 12px; }
