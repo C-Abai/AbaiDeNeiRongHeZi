@@ -1306,15 +1306,15 @@
   }
 
   function handleInstall() {
-    const banner = $('#installBanner');
+    // 顶部安装横幅已按用户要求移除（浏览器每次触发 beforeinstallprompt 都会弹，太打扰）。
+    // 这里仍捕获事件存到 window.__installPrompt：关于页的「一键安装」在没配 apkUrl 时
+    // 需要靠它调用系统安装弹窗；只是不再显示任何横幅。
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
       window.__installPrompt = e;
-      banner.classList.add('show');
     });
-    $('#installBtn').addEventListener('click', installNow);
-    window.addEventListener('appinstalled', function () { banner.classList.remove('show'); window.__installPrompt = null; });
+    window.addEventListener('appinstalled', function () { window.__installPrompt = null; });
   }
 
   async function installNow() {
@@ -1322,7 +1322,6 @@
     window.__installPrompt.prompt();
     try { await window.__installPrompt.userChoice; } catch (e) {}
     window.__installPrompt = null;
-    $('#installBanner').classList.remove('show');
   }
 
   // 顶部返回按钮：与系统返回键一致，优先回退历史（关闭浮层）而非退出
