@@ -1295,26 +1295,26 @@ body.dim .top-search:focus-within { border-color: var(--green); }
   width: calc(100% - 28px); max-width: 460px; height: 52px;
   display: flex; align-items: center;
   padding: 4px; border-radius: 999px;
-  background: rgba(255,255,255,.46);
-  border: 1px solid rgba(255,255,255,.42);
-  box-shadow: 0 6px 20px rgba(15,18,24,.08), inset 0 1px 0 rgba(255,255,255,.5);
+  background: rgba(255,255,255,.62);
+  border: 1px solid rgba(255,255,255,.55);
+  box-shadow: 0 6px 22px rgba(15,18,24,.12), inset 0 1px 0 rgba(255,255,255,.55);
   backdrop-filter: saturate(170%) blur(18px); -webkit-backdrop-filter: saturate(170%) blur(18px);
 }
 /* 有壁纸时再透一档，让背景图从玻璃里透出来 */
 body.has-wallpaper .bottom-nav,
 body.wallpaper-full .bottom-nav {
-  background: rgba(255,255,255,.26);
-  border-color: rgba(255,255,255,.38);
-  box-shadow: 0 6px 18px rgba(15,18,24,.06), inset 0 1px 0 rgba(255,255,255,.4);
+  background: rgba(255,255,255,.42);
+  border-color: rgba(255,255,255,.46);
+  box-shadow: 0 6px 20px rgba(15,18,24,.1), inset 0 1px 0 rgba(255,255,255,.45);
 }
 /* 暗调：深色玻璃同样降不透明度 + 强模糊，不再是一块实心黑 */
 body.dim .bottom-nav {
-  background: rgba(20,23,30,.3);
-  border-color: rgba(255,255,255,.08);
-  box-shadow: 0 6px 20px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.04);
+  background: rgba(20,23,30,.46);
+  border-color: rgba(255,255,255,.12);
+  box-shadow: 0 6px 22px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.05);
 }
 body.dim.has-wallpaper .bottom-nav,
-body.dim.wallpaper-full .bottom-nav { background: rgba(20,23,30,.22); }
+body.dim.wallpaper-full .bottom-nav { background: rgba(20,23,30,.38); }
 /* v104：位移与形变分层——外层平滑滑向目标（吸附过冲），内层水滴拉伸/挤压回弹。 */
 .nav-thumb {
   position: absolute; top: 5px; left: 0; height: 42px; width: 33%;
