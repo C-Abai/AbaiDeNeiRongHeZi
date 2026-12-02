@@ -174,6 +174,33 @@ body.dim .pinned-body .card { border-bottom-color: rgba(255,255,255,.08); }
   gap: 11px;
   align-items: center;
 }
+
+/* v105 卡片微动效：入场依次淡入（上移 14px / 340ms / 每张错开 45ms）+ 按住缩放回弹（160ms）。
+   只作用于公开端与预览页的 main 容器，后台管理页保持原样，避免编辑时反复闪动。 */
+main .card {
+  -webkit-tap-highlight-color: transparent;
+  animation: cardEnter .34s cubic-bezier(.2,.8,.2,1) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+  transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+}
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+main .card:nth-child(1) { --enter-delay: 0ms; }
+main .card:nth-child(2) { --enter-delay: 45ms; }
+main .card:nth-child(3) { --enter-delay: 90ms; }
+main .card:nth-child(4) { --enter-delay: 135ms; }
+main .card:nth-child(5) { --enter-delay: 180ms; }
+main .card:nth-child(6) { --enter-delay: 225ms; }
+main .card:nth-child(7) { --enter-delay: 270ms; }
+main .card:nth-child(8) { --enter-delay: 315ms; }
+main .card:nth-child(n+9) { --enter-delay: 360ms; }
+main .card:active { transform: scale(.96); }
+main .card.link-item:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) {
+  main .card { animation: none; transition: none; }
+}
 /* 浅色模式下（有壁纸时）：内容气泡做成半透明白玻璃，能透出背景壁纸，有通透玻璃质感 */
 body.has-wallpaper .card,
 body.has-wallpaper .tool,
