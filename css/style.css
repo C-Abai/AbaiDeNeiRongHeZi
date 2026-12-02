@@ -1298,7 +1298,7 @@ body.dim .top-search:focus-within { border-color: var(--green); }
   background: rgba(255,255,255,.46);
   border: 1px solid rgba(255,255,255,.42);
   box-shadow: 0 6px 20px rgba(15,18,24,.08), inset 0 1px 0 rgba(255,255,255,.5);
-  backdrop-filter: saturate(190%) blur(26px); -webkit-backdrop-filter: saturate(190%) blur(26px);
+  backdrop-filter: saturate(170%) blur(18px); -webkit-backdrop-filter: saturate(170%) blur(18px);
 }
 /* 有壁纸时再透一档，让背景图从玻璃里透出来 */
 body.has-wallpaper .bottom-nav,
