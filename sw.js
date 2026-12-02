@@ -1,4 +1,4 @@
-const CACHE = 'contentbox-v100';
+const CACHE = 'contentbox-v101';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
@@ -11,6 +11,7 @@ const ASSETS = [
   './js/app.js?sharecode=' + SC,
   './js/admin.js?sharecode=' + SC,
   './icon.svg?sharecode=' + SC,
+  './icon-180.png?sharecode=' + SC,
   './manifest.webmanifest?sharecode=' + SC,
   './meta.json?sharecode=' + SC
 ];
