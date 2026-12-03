@@ -1,0 +1,45 @@
+/* 内容盒子启动动画 v110 —— 独立遮罩层，播完即由 JS 移除 */
+.cb-splash {
+  position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+  background: linear-gradient(180deg, #8fd0ef 0%, #cdeaf6 58%, #e9f6e4 100%);
+  --bubble: rgba(255,255,255,.9);
+  --core-shadow: rgba(0,90,130,.32); --core-glow: 0 0 0 rgba(0,0,0,0);
+  --title: #fff; --title-shadow: 0 4px 14px rgba(0,110,150,.45); --title-glow: 0 0 0 rgba(0,0,0,0);
+  --sub: #2c6b86; --sub-shadow: 0 0 0 rgba(0,0,0,0);
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.cb-splash.dark {
+  background: linear-gradient(180deg, #0d1e2e 0%, #163045 58%, #20404a 100%);
+  --bubble: rgba(140,205,255,.32);
+  --core-shadow: rgba(0,0,0,.5); --core-glow: 0 0 34px rgba(120,205,255,.28);
+  --title: #f0f9ff; --title-shadow: 0 2px 10px rgba(0,0,0,.5); --title-glow: 0 0 26px rgba(130,210,255,.55);
+  --sub: #a8d8ef; --sub-shadow: 0 0 14px rgba(120,205,255,.35);
+}
+.cb-sp-bubble { position: absolute; border: 3px solid var(--bubble); border-radius: 50%; }
+.cb-sp-core {
+  position: absolute; left: 50%; top: 44%; width: 170px; height: 170px;
+  margin: -85px 0 0 -85px; border-radius: 40px; overflow: hidden;
+  box-shadow: 0 16px 40px var(--core-shadow), var(--core-glow);
+  transform: scale(0); opacity: 0;
+}
+.cb-sp-core img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cb-sp-flower { position: absolute; left: 50%; top: 44%; width: 76px; height: 76px; margin: -38px 0 0 -38px; opacity: 0; }
+.cb-sp-petal { position: absolute; left: 50%; top: 44%; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: 0; }
+.cb-sp-star { position: absolute; left: 50%; top: 44%; width: 20px; height: 20px; margin: -10px 0 0 -10px; opacity: 0; }
+.cb-sp-title { position: absolute; left: 0; right: 0; top: 70%; text-align: center; opacity: 0; }
+.cb-sp-big {
+  color: var(--title); font-size: 52px; font-weight: 800; letter-spacing: 6px;
+  text-shadow: var(--title-shadow), var(--title-glow); white-space: nowrap;
+}
+.cb-sp-ch { display: inline-block; opacity: 0; will-change: transform, opacity, filter; }
+.cb-sp-sub {
+  margin-top: 12px; color: var(--sub); font-size: 20px; letter-spacing: 6px;
+  font-weight: 600; text-shadow: var(--sub-shadow);
+}
+/* 小屏适配：整体缩放，保持花朵撒落布局比例 */
+@media (max-width: 420px) {
+  .cb-sp-core { width: 140px; height: 140px; margin: -70px 0 0 -70px; }
+  .cb-sp-big { font-size: 42px; }
+  .cb-sp-sub { font-size: 17px; }
+}
