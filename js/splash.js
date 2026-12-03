@@ -51,10 +51,17 @@
   ];
   function makeFlowerSVG(d) { return d.t === 'daisy' ? daisy(d.c, d.ctr) : d.t === 'round' ? roundFlower(d.c, d.ctr) : bellFlower(d.c); }
 
-  // ==== 构建 DOM ====
-  var wrap = document.createElement('div');
-  wrap.className = 'cb-splash';
-  // 主题 class：读 body.dim（app.js 首屏已应用），保证与站点当前主题一致
+  // ==== 接管首屏内联遮罩（v111：遮罩已在 body 开头，不再由 JS 创建，消除白屏） ====
+  var wrap = document.getElementById('cbSplash');
+  if (!wrap) return;
+  // 动画期间必须吞掉所有点击 / 触摸，绝不能穿透到下面的首页造成误触跳转。
+  // 遮罩本身 pointer-events:auto，这里再加捕获阶段拦截做双保险。
+  var swallow = function (e) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); };
+  ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','touchcancel','click','dblclick','contextmenu','wheel'].forEach(function (t) {
+    wrap.addEventListener(t, swallow, true);
+  });
+  wrap.style.pointerEvents = 'auto';
+  // 主题 class 内联脚本已按 html.cb-dark 预判；这里按 app.js 渲染后的 body.dim 再校准一次
   try { if (document.body.classList.contains('dim')) wrap.classList.add('dark'); } catch (e) {}
 
   var bubbles = '', fh = '', ph = '', sh = '';
@@ -153,6 +160,20 @@
   }
 
   var start = null;
+  function reveal() {
+    // v111：等首页真正绘制完成再揭幕，避免动画结束露出空白页；
+    // 最多再等约 0.7 秒，防止极端情况下标记缺失把遮罩卡死。
+    var waited = 0;
+    function step() {
+      if (window.__cbHomeReady !== true && waited < 42) {
+        waited++;
+        requestAnimationFrame(step);
+        return;
+      }
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    }
+    step();
+  }
   function loop(ts) {
     if (start === null) start = ts;
     var ms = ts - start;
@@ -161,7 +182,7 @@
       requestAnimationFrame(loop);
     } else {
       try { sessionStorage.setItem('cb_splash_done', '1'); } catch (e) {}
-      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      reveal();
     }
   }
   requestAnimationFrame(loop);
