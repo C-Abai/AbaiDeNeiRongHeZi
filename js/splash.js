@@ -165,12 +165,16 @@
     // 最多再等约 0.7 秒，防止极端情况下标记缺失把遮罩卡死。
     var waited = 0;
     function step() {
-      if (window.__cbHomeReady !== true && waited < 42) {
+      // v112：样式表已改为异步加载，揭幕前必须等它就绪，否则会闪一下无样式首页
+      var pending = window.__cbHomeReady !== true || window.__cbStyleReady !== true;
+      if (pending && waited < 120) {
         waited++;
         requestAnimationFrame(step);
         return;
       }
       if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      // 异步样式可能在 paint() 之后才到位，揭幕时补一次布局测量
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
     }
     step();
   }

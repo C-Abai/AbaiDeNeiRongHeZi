@@ -1,4 +1,4 @@
-const CACHE = 'contentbox-v111';
+const CACHE = 'contentbox-v112';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
@@ -70,6 +70,23 @@ function netFirst(event) {
       return res;
     })
     .catch(() => caches.open(CACHE).then((c) => c.match(event.request)));
+}
+
+// 【v112】导航专用：缓存优先 + 后台静默更新。
+// 桌面图标启动的 URL 多为根路径「/?sharecode=...」，而预缓存 key 是
+// 「/index.html?sharecode=...」，精确匹配会落空又走网络。这里显式回退到预缓存的 index.html。
+function navStale(event) {
+  const req = event.request;
+  return caches.open(CACHE).then((cache) =>
+    cache.match(req).then((hit) => {
+      const seedUrl = './index.html?sharecode=' + SC;
+      const ready = hit || cache.match(seedUrl);
+      const network = fetch(new Request(req, { cache: 'reload' }))
+        .then((res) => { if (res && res.status === 200) cache.put(req, res.clone()); return res; })
+        .catch(() => ready);
+      return ready || network;
+    })
+  );
 }
 
 // 缓存优先（即时返回）+ 后台静默刷新：应用外壳走这条，重开即秒开、无网络往返。
@@ -151,9 +168,16 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  // 导航请求（HTML 文档）与后台页：网络优先，确保每次扫码 / 打开都是最新页面
-  if (req.mode === 'navigate' || url.indexOf('admin.html') > -1) {
+  // 【v112】导航请求（HTML 文档）改为缓存优先：冷启动从 SW 缓存秒回 index.html，
+  // 不再等网络往返——这是「点开应用到动画出现」之间残余白屏的主因。
+  // 后台仍静默拉取新版写入缓存，配合 app.js 的 controllerchange 自动 reload，
+  // 部署后照旧一次刷新即生效，不影响更新机制。后台管理页保持网络优先。
+  if (url.indexOf('admin.html') > -1) {
     event.respondWith(netFirst(event));
+    return;
+  }
+  if (req.mode === 'navigate') {
+    event.respondWith(navStale(event));
     return;
   }
   // 【v79】应用外壳（js/css/icon/manifest）：缓存优先 + 后台静默更新，首屏秒开。

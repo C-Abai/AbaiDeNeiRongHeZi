@@ -19,6 +19,8 @@
   })();
   </script>
   <style id="cb-boot-css">
+  html{background:#8fd0ef}
+  html.cb-dark{background:#0d1e2e}
   .cb-splash{position:fixed;inset:0;z-index:9999;overflow:hidden;background:linear-gradient(180deg,#8fd0ef 0%,#cdeaf6 58%,#e9f6e4 100%);display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;}
   html.cb-dark .cb-splash,.cb-splash.dark{background:linear-gradient(180deg,#0d1e2e 0%,#163045 58%,#20404a 100%)}
   html.cb-skip-splash #cbSplash{display:none!important}
@@ -40,7 +42,9 @@
   @media(max-width:420px){.cb-sp-core{width:140px;height:140px;margin:-70px 0 0 -70px}.cb-sp-big{font-size:42px}.cb-sp-sub{font-size:17px}}
   </style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" data-page-node-id="YmRrpZ1TOXjhvI8chWQw6I">
-  <meta name="theme-color" content="#f5f6f8">
+  <!-- v112：theme-color 与启动动画同色，消除 Android/WebView 原生窗口的白色闪屏 -->
+  <meta name="theme-color" content="#8fd0ef" id="cbThemeColor">
+  <script>try{if(document.documentElement.classList.contains('cb-dark'))document.getElementById('cbThemeColor').setAttribute('content','#0d1e2e');}catch(e){}</script>
   <title>内容盒子</title>
   <!-- 51.la 统计改为页面末尾异步加载，不再阻塞首屏绘制（v111） -->
   <link rel="manifest" href="manifest.webmanifest?sharecode=LXZ6WX2ERL" data-page-node-id="iclu6IaN1M2HEJZNVM1rl8">
@@ -49,8 +53,9 @@
   <meta name="apple-mobile-web-app-title" content="内容盒" data-page-node-id="yQ95YAFnb3CEVSuin4tH2Y">
   <meta name="apple-mobile-web-app-status-bar-style" content="default" data-page-node-id="kEiTVVGqjaCyPanCVq73zy">
   <link rel="apple-touch-icon" href="icon-180.png?sharecode=LXZ6WX2ERL" data-page-node-id="AONyruXWHoZdAt2LMwGQKS">
-  <link rel="stylesheet" href="css/style.css?sharecode=LXZ6WX2ERL" data-page-node-id="VpU5JKPWAPUEDPIax0QUQe">
-  <link rel="preload" as="style" href="css/style.css?sharecode=LXZ6WX2ERL">
+  <!-- v112：样式表改为非阻塞加载（media=print→all），首帧只画内联遮罩，不等待 style.css -->
+  <link rel="stylesheet" href="css/style.css?sharecode=LXZ6WX2ERL" media="print" onload="this.media='all';window.__cbStyleReady=true" data-page-node-id="VpU5JKPWAPUEDPIax0QUQe">
+  <noscript><link rel="stylesheet" href="css/style.css?sharecode=LXZ6WX2ERL"></noscript>
   <link rel="preload" as="script" href="js/store.js?sharecode=LXZ6WX2ERL">
   <link rel="preload" as="script" href="js/app.js?sharecode=LXZ6WX2ERL">
 <style id="__dm_no_drag_style__">* { -webkit-user-drag: none !important; }</style><style id="__dm_bindable_badge_style__">[data-sp-bindable="database"]{outline:1px dashed #0088ff;outline-offset:2px;border-radius:4px;}[data-sp-bindable="database"] *{pointer-events:none !important;transition:none !important;animation:none !important;}[data-sp-bindable="database"]{transition:none !important;animation:none !important;}</style></head>
