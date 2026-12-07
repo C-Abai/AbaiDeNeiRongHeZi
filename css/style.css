@@ -1418,12 +1418,8 @@ body.dim {
 /* v114：暗调下置顶栏描边跟随玻璃卡片，避免 var(--line) 浅色造成的白边 */
 body.dim .pin-bar { border-color: rgba(255, 255, 255, .13); box-shadow: 0 2px 10px rgba(0, 0, 0, .22); }
 body.dim .pin-bar.open .pin-panel { border-top-color: rgba(255, 255, 255, .10); }
-/* 更新红点：收起时在置顶栏提示，展开后落在对应那条帖子上 */
-.pin-dot {
-  flex: none; width: 7px; height: 7px; border-radius: 50%;
-  background: #e53935; box-shadow: 0 0 0 3px rgba(229, 57, 53, .13);
-}
-body.dim .pin-dot { background: #ff6b6b; box-shadow: 0 0 0 3px rgba(255, 107, 107, .16); }
+/* v119：置顶栏更新提示复用 .post-new-flag「新」字胶囊，与其他内容一致；此处仅保证不被挤压 */
+.pin-new { flex: none; margin-left: 2px; }
 .pin-panel {
   background: var(--panel-bg); padding: 0;
   border-top: 1px solid transparent;

@@ -264,7 +264,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=118').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=119').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -593,17 +593,17 @@
     const pinOpen = getPinnedOpen(category);
     if (pinned.length) {
       const multi = pinned.length > 1;
-      // 置顶红点：任一条置顶帖有更新即提示；展开后红点落到对应的那条上
+      // v119：置顶更新提示与其他内容统一为「新」字胶囊，不再用小红点
       const anyNew = pinned.some(isPostNew);
       html += '<div class="pin-bar' + (pinOpen ? ' open' : '') + '" id="pinBar">'
         + '<div class="pin-bar-main" id="pinBarMain" data-id="' + esc(pinned[0].id) + '"' + (multi ? ' data-multi="1"' : '') + '>'
         + '<span class="pin-tag">置顶</span><span class="pin-title">' + esc(pinned[0].title) + '</span>'
-        + (anyNew ? '<span class="pin-dot" id="pinDotBar"></span>' : '')
+        + (anyNew ? '<span class="post-new-flag pin-new" id="pinDotBar">新</span>' : '')
         + (multi ? '<span class="pin-caret"></span>' : '') + '</div>'
         + (multi ? '<div class="pin-panel" id="pinPanel">' + pinned.map(function (p) {
           return '<div class="pin-row" data-id="' + esc(p.id) + '"><span class="pin-tag">置顶</span>'
             + '<span class="pin-row-title">' + esc(p.title) + '</span>'
-            + (isPostNew(p) ? '<span class="pin-dot"></span>' : '') + '</div>';
+            + (isPostNew(p) ? '<span class="post-new-flag pin-new">新</span>' : '') + '</div>';
         }).join('') + '</div>' : '')
         + '</div>';
     }
@@ -1356,13 +1356,13 @@
     markPostSeen(p);
     const cardEl = document.querySelector('.card[data-id="' + id + '"]');
     if (cardEl) { const f = cardEl.querySelector('.post-new-flag'); if (f) f.remove(); }
-    // 点开置顶帖后清掉对应红点：展开态对应行 + 收起态栏红点（无其它未读置顶时）
+    // 点开置顶帖后清掉对应「新」标记：展开态对应行 + 收起态栏标记（无其它未读置顶时）
     const bar = document.querySelector('#pinBar');
     if (bar) {
       const row = bar.querySelector('.pin-row[data-id="' + id + '"]');
-      if (row) { const d = row.querySelector('.pin-dot'); if (d) d.remove(); }
+      if (row) { const d = row.querySelector('.pin-new'); if (d) d.remove(); }
       const stillNew = Array.prototype.some.call(bar.querySelectorAll('.pin-row'), function (r) {
-        return r.querySelector('.pin-dot');
+        return r.querySelector('.pin-new');
       });
       if (!stillNew) { const bd = bar.querySelector('#pinDotBar'); if (bd) bd.remove(); }
     }
