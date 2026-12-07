@@ -264,7 +264,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=114').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=115').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -316,8 +316,8 @@
     if (animate) { thumb.classList.remove('drop'); void thumb.offsetWidth; thumb.classList.add('drop'); }
   }
 
-  // v114：同时支持底部 .nav-item（公开端）与预览页顶部 #previewTabs .tab——
-  // 此前预览页只有顶部 tab，bindTabs 只认 .nav-item，导致黑科技/关于点了没反应。
+  // v115：预览端已换成与公开端一致的底部玻璃导航（.nav-item），两套页面统一走这里。
+  // 保留 #previewTabs .tab 兼容旧缓存的预览页，不影响新 UI。
   function allNavButtons() {
     const a = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
     const b = Array.prototype.slice.call(document.querySelectorAll('#previewTabs .tab[data-tab]'));
