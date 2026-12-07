@@ -478,7 +478,7 @@
       + '<div class="field"><label>副标题</label><input type="text" id="f_authorSub" value="' + esc(d.authorSub || '') + '" placeholder="如：楼主 · PC端"/></div>'
       + '<div class="field"><label>来源文字</label><input type="text" id="f_source" value="' + esc(d.source || '') + '" placeholder="如：来自摄影馆"/></div>'
       + '</details>'
-      + '<div class="field"><label>封面图（首页卡片配图）</label><input type="file" id="f_cover" accept="image/*"/><img class="cover-preview" id="f_cover_prev" src="' + (d.cover || '') + '" style="' + (d.cover ? '' : 'display:none') + '"/></div>'
+      + '<div class="field"><label>封面图（首页卡片配图）</label><input type="file" id="f_cover" accept="image/*"/><img class="cover-preview" id="f_cover_prev" src="' + (d.cover || '') + '" style="' + (d.cover ? '' : 'display:none') + '"/><button type="button" class="btn ghost" id="f_cover_clear" style="margin-top:6px"' + (d.cover ? '' : ' disabled') + '>清除图片</button></div>'
       + '<div class="field"><label>附加图片（可选，多张用逗号分隔的图片地址）</label><input type="text" id="f_images" value="' + esc((d.images || []).join(',')) + '" placeholder="assets/a.jpg,assets/b.jpg"/></div>'
       + '<div class="field"><label>封面展示方式</label><div class="seg" id="f_shape">'
       + '<button type="button" data-v="square"' + (d.coverShape !== 'landscape' ? ' class="active"' : '') + '>⬜ 正方形</button>'
@@ -557,6 +557,14 @@
       });
     }
 
+    // v114：富文本与聊天气泡双向取正文——此前切到聊天模式只从隐藏的 #f_content 取，
+    // 新建内容/刚在富文本里写的内容取不到，保存后 content 与 contentHtml 双空 → 详情不显示。
+    function currentPlainText() {
+      const ta = $('#f_content');
+      const fromTa = ta ? String(ta.value || '').trim() : '';
+      const fromRich = richEl ? CBStore.stripRich(richEl.innerHTML).trim() : '';
+      return fromTa || fromRich;
+    }
     // ===== 聊天界面模式：显示模式 + 气泡编辑 =====
     let chatSegData = Array.isArray(d.chatSegments) ? d.chatSegments.slice() : [];
     let chatBubbleOrder = d.chatBubbleOrder === 'reverse' ? 'reverse' : 'normal';
@@ -598,7 +606,7 @@
         b.addEventListener('click', function () { chatSegData.splice(+b.dataset.i, 1); renderChatSeg(); });
       });
       const a = $('#segAuto'); if (a) a.onclick = function () {
-        chatSegData = segmentToBubbles($('#f_content').value);
+        chatSegData = segmentToBubbles(currentPlainText());
         if (!chatSegData.length) { toast('正文为空，无法生成'); return; }
         renderChatSeg(); toast('已从正文生成 ' + chatSegData.length + ' 条气泡');
       };
@@ -620,7 +628,10 @@
             wrap.style.display = '';
             if (richWrap) richWrap.style.display = 'none';
             if (contentWrap) contentWrap.style.display = '';
-            if (!chatSegData.length) chatSegData = segmentToBubbles($('#f_content').value);
+            // v114：把富文本正文同步到隐藏 textarea，保证「从正文生成」和保存时一定有内容
+            const src = currentPlainText();
+            if ($('#f_content') && src) $('#f_content').value = src;
+            if (!chatSegData.length) chatSegData = segmentToBubbles(src);
             renderChatSeg();
             if (help) help.textContent = '聊天界面：下方为逐条气泡内容，可直接编辑；留空气泡可在保存前删除。';
           } else {
@@ -640,14 +651,31 @@
         coverData = await CBStore.fileToResizedDataURL(file);
         $('#f_cover_prev').src = coverData;
         $('#f_cover_prev').style.display = 'block';
+        const cb = $('#f_cover_clear'); if (cb) cb.disabled = false;
       } catch (err) { toast('图片处理失败'); }
+    };
+    const coverClear = $('#f_cover_clear');
+    if (coverClear) coverClear.onclick = function () {
+      coverData = '';
+      const prev = $('#f_cover_prev');
+      if (prev) { prev.removeAttribute('src'); prev.style.display = 'none'; }
+      $('#f_cover').value = '';
+      coverClear.disabled = true;
+      toast('已清除封面图片');
     };
     $('#mClose').onclick = closeModal;
     $('#mCancel').onclick = closeModal;
     $('#mSave').onclick = function () {
       const isChat = displayMode === 'chat';
+      // v114：聊天模式保存前兜底——正文取不到时从富文本编辑器取，并从正文补气泡，
+      // 杜绝「切到聊天样式保存后详情空白」。
+      const plainFallback = currentPlainText();
+      if (isChat) {
+        if ($('#f_content') && plainFallback) $('#f_content').value = plainFallback;
+        if (!chatSegData.length && plainFallback) chatSegData = segmentToBubbles(plainFallback);
+      }
       const html = isChat ? '' : CBStore.sanitizeRich(richEl ? richEl.innerHTML : '');
-      const plain = isChat ? ($('#f_content') ? $('#f_content').value : '') : CBStore.stripRich(html);
+      const plain = isChat ? (($('#f_content') && $('#f_content').value.trim()) || plainFallback) : CBStore.stripRich(html);
       const images = ($('#f_images').value || '').split(/[,，\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
       const data = {
         title: $('#f_title').value.trim(),

@@ -264,7 +264,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=113').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=114').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -316,10 +316,17 @@
     if (animate) { thumb.classList.remove('drop'); void thumb.offsetWidth; thumb.classList.add('drop'); }
   }
 
+  // v114：同时支持底部 .nav-item（公开端）与预览页顶部 #previewTabs .tab——
+  // 此前预览页只有顶部 tab，bindTabs 只认 .nav-item，导致黑科技/关于点了没反应。
+  function allNavButtons() {
+    const a = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+    const b = Array.prototype.slice.call(document.querySelectorAll('#previewTabs .tab[data-tab]'));
+    return a.concat(b);
+  }
   function bindTabs() {
-    document.querySelectorAll('.nav-item').forEach(function (b) {
+    allNavButtons().forEach(function (b) {
       b.addEventListener('click', function () {
-        document.querySelectorAll('.nav-item').forEach(function (x) { x.classList.remove('active'); });
+        allNavButtons().forEach(function (x) { x.classList.remove('active'); });
         b.classList.add('active');
         tab = b.dataset.tab;
         try { sessionStorage.setItem('cb_active_tab', tab); } catch (e) {}
@@ -334,7 +341,7 @@
 
   // 让底部栏「选中态」与当前 tab 同步（用于刷新 / 恢复会话后高亮正确栏目）
   function syncTabs() {
-    document.querySelectorAll('.nav-item').forEach(function (x) {
+    allNavButtons().forEach(function (x) {
       x.classList.toggle('active', x.dataset.tab === tab);
     });
     moveNavThumb(false);
@@ -1349,7 +1356,7 @@
     if (p.displayMode === 'chat') {
       let segs = (Array.isArray(p.chatSegments) && p.chatSegments.length)
         ? p.chatSegments.slice()
-        : segmentToBubbles(p.content || '');
+        : segmentToBubbles(p.content || CBStore.stripRich(p.contentHtml || ''));
       if (p.chatBubbleOrder === 'reverse') segs = segs.slice().reverse();
       const avatar = (p.cover)
         ? '<img class="chat-av" src="' + esc(p.cover) + '" alt=""/>'

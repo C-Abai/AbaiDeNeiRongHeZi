@@ -19,7 +19,12 @@
           <span id="siteTitle">内容盒子</span>
           <span class="brand-sub" id="siteDesc"></span>
         </div>
-        <div class="tabs">
+        <div class="top-search" id="topSearch">
+          <span class="ts-ic" aria-hidden="true"></span>
+          <input id="globalSearch" class="ts-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜索文章、工具、快捷站点…" aria-label="全局搜索"/>
+          <button class="ts-clear" id="globalSearchClear" type="button" aria-label="清空搜索" style="display:none">×</button>
+        </div>
+        <div class="tabs" id="previewTabs">
           <button class="tab active" data-tab="article">文章</button>
           <button class="tab" data-tab="tech">黑科技</button>
           <button class="tab" data-tab="about">关于</button>
