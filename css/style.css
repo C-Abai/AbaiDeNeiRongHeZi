@@ -1484,9 +1484,10 @@ body.dim .feed-level { background: rgba(255, 255, 255, .12); }
   font-size: 13px; line-height: 1.68; color: var(--feed-ink); margin-top: 5px;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-.feed-media.side { width: 34%; flex: none; }
+/* v116：固定 92×92 小方图——此前 34% 宽 + 1:1（约 126px）把两行文字的卡片撑高一倍 */
+.feed-media.side { width: 92px; flex: none; }
 .feed-media.side img {
-  width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 9px;
+  width: 92px; height: 92px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px;
   background: var(--panel-bg); display: block;
 }
 /* v114 暗调下图片降低纯白刺眼感，并加一圈极淡描边与卡片融合 */
