@@ -264,7 +264,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=117').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=118').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -475,7 +475,18 @@
 
   // === 列表搜索 / 置顶折叠：状态与辅助 ===
   const searchState = {};   // 各分类的搜索关键词
-  let pinnedOpen = false;   // v113：置顶默认收起为顶部单行，多条时点小三角展开
+  // v118：置顶展开状态按栏目独立记忆；默认展开由后台 config.pinDefaultOpen 决定
+  // （文章栏默认收起为单行，黑科技栏默认展开，与用户习惯一致）。用户点击后仅在本会话记住。
+  const pinnedOpenState = {};
+  function pinDefaultOpen(category) {
+    const d = ((content && content.config) || {}).pinDefaultOpen || {};
+    if (typeof d[category] === 'boolean') return d[category];
+    return category === 'tech';   // 未配置：文章收起、黑科技展开
+  }
+  function getPinnedOpen(category) {
+    return typeof pinnedOpenState[category] === 'boolean'
+      ? pinnedOpenState[category] : pinDefaultOpen(category);
+  }
 
   // 按关键词匹配：主题(分类)/标题/摘要/正文/标签
   function matchPost(p, kw) {
@@ -579,11 +590,12 @@
     }
     const pinned = all.filter(function (p) { return p.pinned; });
     const others = all.filter(function (p) { return !p.pinned; });
+    const pinOpen = getPinnedOpen(category);
     if (pinned.length) {
       const multi = pinned.length > 1;
       // 置顶红点：任一条置顶帖有更新即提示；展开后红点落到对应的那条上
       const anyNew = pinned.some(isPostNew);
-      html += '<div class="pin-bar' + (pinnedOpen ? ' open' : '') + '" id="pinBar">'
+      html += '<div class="pin-bar' + (pinOpen ? ' open' : '') + '" id="pinBar">'
         + '<div class="pin-bar-main" id="pinBarMain" data-id="' + esc(pinned[0].id) + '"' + (multi ? ' data-multi="1"' : '') + '>'
         + '<span class="pin-tag">置顶</span><span class="pin-title">' + esc(pinned[0].title) + '</span>'
         + (anyNew ? '<span class="pin-dot" id="pinDotBar"></span>' : '')
@@ -595,7 +607,10 @@
         }).join('') + '</div>' : '')
         + '</div>';
     }
-    html += others.length ? cardsHtml(others, category) : '<div class="empty">还没有内容，去后台添加吧</div>';
+    // v118：有置顶栏时下方不再显示「还没有内容」空状态——置顶帖本身就是内容，
+    // 全收起后直接把下面的工具模块贴上来，不要再空出一大块提示。
+    html += others.length ? cardsHtml(others, category)
+      : (pinned.length ? '' : '<div class="empty">还没有内容，去后台添加吧</div>');
     return html;
   }
   function refreshListBody(main, category) {
@@ -623,16 +638,16 @@
     // v113：展开/收起只切样式 + 改 panel 高度，不重建列表 DOM——
     // 下方卡片被 panel 高度变化平滑推开（弹动），且不会重播入场动画、不闪一下。
     function applyOpen(open) {
-      pinnedOpen = open;
+      pinnedOpenState[category] = open;
       bar.classList.toggle('open', open);
       if (panel) {
         if (open) panel.style.maxHeight = panel.scrollHeight + 'px';
         else panel.style.maxHeight = '0px';
       }
     }
-    if (pinnedOpen && panel) panel.style.maxHeight = panel.scrollHeight + 'px';
+    if (getPinnedOpen(category) && panel) panel.style.maxHeight = panel.scrollHeight + 'px';
     if (head) head.addEventListener('click', function () {
-      if (head.dataset.multi === '1') applyOpen(!pinnedOpen);
+      if (head.dataset.multi === '1') applyOpen(!getPinnedOpen(category));
       else openDetail(head.dataset.id);
     });
     bar.querySelectorAll('.pin-row').forEach(function (row) {
@@ -1358,11 +1373,13 @@
         ? p.chatSegments.slice()
         : segmentToBubbles(p.content || CBStore.stripRich(p.contentHtml || ''));
       if (p.chatBubbleOrder === 'reverse') segs = segs.slice().reverse();
-      const avatar = (p.cover)
-        ? '<img class="chat-av" src="' + esc(p.cover) + '" alt=""/>'
-        : (content.config && content.config.icon)
-          ? '<img class="chat-av" src="' + esc(content.config.icon) + '" alt=""/>'
-          : '<div class="chat-av chat-av-def">🤖</div>';
+      // v118：勾选「聊天用作者头像」时优先取作者头像，否则沿用封面图/站点图标
+      const chatAvatarUrl = (p.chatUseAuthorAvatar && p.authorAvatar)
+        ? p.authorAvatar
+        : (p.cover || (content.config && content.config.icon) || '');
+      const avatar = chatAvatarUrl
+        ? '<img class="chat-av" src="' + esc(chatAvatarUrl) + '" alt=""/>'
+        : '<div class="chat-av chat-av-def">🤖</div>';
       const bubbles = segs.map(function (s) {
         return '<div class="chat-row"><div class="chat-av-wrap">' + avatar + '</div>'
           + '<div class="chat-bubble">' + esc(s) + '</div></div>';

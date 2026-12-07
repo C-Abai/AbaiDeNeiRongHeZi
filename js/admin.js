@@ -473,7 +473,8 @@
       + '<div id="chatSegWrap" style="' + (mode0 === 'chat' ? '' : 'display:none') + '"></div>'
       + '<details class="adm-details"><summary>👤 作者信息与互动数据（可选，留空自动取站点默认）</summary>'
       + '<div class="field"><label>作者昵称</label><input type="text" id="f_authorName" value="' + esc(d.authorName || '') + '" placeholder="留空取站点作者名"/></div>'
-      + '<div class="field"><label>作者头像（留空取站点图标）</label><input type="file" id="f_authorFile" accept="image/*"/><img class="cover-preview" id="f_authorPrev" src="' + esc(d.authorAvatar || '') + '" style="' + (d.authorAvatar ? '' : 'display:none') + '"/></div>'
+      + '<div class="field"><label>作者头像（留空取站点图标）</label><input type="file" id="f_authorFile" accept="image/*"/><img class="cover-preview" id="f_authorPrev" src="' + esc(d.authorAvatar || '') + '" style="' + (d.authorAvatar ? '' : 'display:none') + '"/><button type="button" class="btn ghost" id="f_author_clear" style="margin-top:6px"' + (d.authorAvatar ? '' : ' disabled') + '>清除头像</button></div>'
+      + '<div class="checkbox-row"><input type="checkbox" id="f_chat_author_av" ' + (d.chatUseAuthorAvatar ? 'checked' : '') + '/><label for="f_chat_author_av">聊天界面模式用此「作者头像」作为气泡头像（不勾则用封面图/站点图标）</label></div>'
       + '<div class="field"><label>身份徽章</label><input type="text" id="f_badge" value="' + esc(d.authorBadge || '') + '" placeholder="如：资深成员"/></div>'
       + '<div class="field"><label>副标题</label><input type="text" id="f_authorSub" value="' + esc(d.authorSub || '') + '" placeholder="如：楼主 · PC端"/></div>'
       + '<div class="field"><label>来源文字</label><input type="text" id="f_source" value="' + esc(d.source || '') + '" placeholder="如：来自摄影馆"/></div>'
@@ -542,7 +543,18 @@
         richAuthorData = await CBStore.fileToResizedDataURL(f, 320, .82);
         $('#f_authorPrev').src = richAuthorData;
         $('#f_authorPrev').style.display = 'block';
+        const clr = $('#f_author_clear'); if (clr) clr.disabled = false;
       } catch (err) { toast('头像处理失败'); }
+      e.target.value = '';
+    };
+    const authorClear = $('#f_author_clear');
+    if (authorClear) authorClear.onclick = function () {
+      richAuthorData = '';
+      const prev = $('#f_authorPrev');
+      if (prev) { prev.src = ''; prev.style.display = 'none'; }
+      if (authorFile) authorFile.value = '';
+      authorClear.disabled = true;
+      toast('已清除作者头像');
     };
     let coverData = d.cover || '';
     let shapeData = d.coverShape === 'landscape' ? 'landscape' : 'square';
@@ -686,6 +698,7 @@
         displayMode: displayMode,
         chatSegments: chatSegData,
         chatBubbleOrder: chatBubbleOrder,
+        chatUseAuthorAvatar: $('#f_chat_author_av') ? $('#f_chat_author_av').checked : false,
         cover: coverData,
         images: images,
         coverShape: shapeData,
@@ -846,6 +859,10 @@
         + '<div class="field"><label>身份徽章</label><input type="text" id="s_art_badge" value="' + esc((c.articleDisplay && c.articleDisplay.badge) || '') + '" placeholder="如：资深成员"/></div>'
         + '<div class="field"><label>副标题</label><input type="text" id="s_art_sub" value="' + esc((c.articleDisplay && c.articleDisplay.sub) || '') + '" placeholder="如：楼主 · PC端"/></div>'
         + '<div class="field"><label>来源文字</label><input type="text" id="s_art_source" value="' + esc((c.articleDisplay && c.articleDisplay.source) || '') + '" placeholder="如：来自内容盒子"/></div>'
+        + '<div class="sub" style="margin-top:10px">📌 置顶栏默认展开（进入栏目时的初始状态）</div>'
+        + '<div class="checkbox-row"><input type="checkbox" id="s_pin_open_article" ' + (c.pinDefaultOpen && c.pinDefaultOpen.article ? 'checked' : '') + '/><label for="s_pin_open_article">文章栏置顶默认展开（不勾则收起为单行）</label></div>'
+        + '<div class="checkbox-row"><input type="checkbox" id="s_pin_open_tech" ' + (!(c.pinDefaultOpen && c.pinDefaultOpen.tech === false) ? 'checked' : '') + '/><label for="s_pin_open_tech">黑科技栏置顶默认展开（默认勾；不勾则收起为单行）</label></div>'
+        + '<p class="help">这里设的是进入栏目时的初始状态；访客手动展开/收起后本次会话内记住用户的选择。</p>'
         + '<p class="help">作者昵称取上方「作者名称」，头像取「应用图标」，均可在本篇内容编辑页单独指定。</p>'
         )
       + collBlock('notice', '📢 强制提示更新（进入即弹窗 · 默认收纳）', noticeInner)
@@ -1037,6 +1054,11 @@
         badge: $('#s_art_badge').value.trim(),
         sub: $('#s_art_sub').value.trim(),
         source: $('#s_art_source').value.trim()
+      };
+      // v118：置顶栏默认展开（文章栏/黑科技栏独立）
+      content.config.pinDefaultOpen = {
+        article: $('#s_pin_open_article') ? $('#s_pin_open_article').checked : false,
+        tech: $('#s_pin_open_tech') ? $('#s_pin_open_tech').checked : true
       };
       content.config.showTools = $('#s_tools').checked;
       content.config.apkUrl = ($('#s_apk').value || '').trim();
