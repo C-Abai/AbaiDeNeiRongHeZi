@@ -223,7 +223,13 @@
           "desc": "",
           "url": "https://ec.haomifi.com/#/pages/micro_store/index?agent_id=5c1f3d8e3eb1d2872210db56129c38e0"
         }
-      ]
+      ],
+      "position": "above"
+    },
+    "articleDisplay": {
+      "badge": "资深成员",
+      "sub": "楼主 · PC端",
+      "source": "来自内容盒子"
     }
   },
   "posts": [
@@ -240,7 +246,7 @@
       "createdAt": "2026-10-27T00:00:00.000Z",
       "updatedAt": "2026-11-23T18:36:15.824Z",
       "coverShape": "square",
-      "displayMode": "chat",
+      "displayMode": "rich",
       "chatSegments": [
         "这是一个用Ai配合执行构建的工具，当前处于测试阶段",
         "内容和黑科技工具的整合站，主要提供便捷寻找工具和内容，同时能当自己的网址 工具 内容收藏保存点",
@@ -249,7 +255,9 @@
         "目前盒子已经提供APP形态，可在关于页面底部下载，下载不了就是还未同步打包或者下载直链出错，可联系作者反馈：",
         "如何联系作者：wx公众号：星海里找尘埃 \n直接私信或文字底部评论区反馈"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子",
+      "contentHtml": "<p>这是一个用 Ai 配合执行构建的工具，当前处于测试阶段。</p><p><span style=\"color: #e53935; font-weight: 700;\">#内容盒子#</span></p><p>内容和黑科技工具的整合站，主要提供便捷寻找工具和内容，同时能当自己的网址 工具 内容收藏保存点</p><h3>📌 后续计划</h3><p>后续会逐步尝试美化盒子，往这里新增内容、工具等</p><p><img src=\"assets/img-08aad14245e9.jpg?sharecode=LXZ6WX2ERL\" alt=\"\"/></p><hr/><p>作者：酷白.Abai</p>"
     },
     {
       "id": "p_seed2",
@@ -264,13 +272,14 @@
       "createdAt": "2026-10-27T00:00:00.000Z",
       "updatedAt": "2026-11-03T03:56:17.237Z",
       "coverShape": "square",
-      "displayMode": "chat",
+      "displayMode": "rich",
       "chatSegments": [
         "安卓系统直接在关于页面底部点击一键安装即可，苹果设备点击后按指引保存到手机桌面即可",
         "因打包的安装包是.APK直链，苹果系统不支持直接安装APK软件\n苹果系统解决方案：\n浏览器打开本页 > 点底部 [分享] 图标 > 添加到主屏幕，即可像APP一样使用",
         "因为本站点属于静态站点，下载后是静态包，后续作者更新内容重新部署后，可直接进入App刷新即可加载最新内容（如果没有更新，下载最新安装包覆盖即可）"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子"
     },
     {
       "id": "p_seed3",
@@ -285,11 +294,12 @@
       "createdAt": "2026-10-27T00:00:00.000Z",
       "updatedAt": "2026-11-03T05:37:17.381Z",
       "coverShape": "square",
-      "displayMode": "chat",
+      "displayMode": "rich",
       "chatSegments": [
         "有好的工具或工具站想要扩展到页面可联系作者提供.这里相当于大家的便捷工具站，可以集合好用的工具放置到这里，下次使用更为方便"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子"
     },
     {
       "title": "新增工具介绍",
@@ -304,7 +314,7 @@
       "createdAt": "2026-10-28T07:16:09.192Z",
       "updatedAt": "2026-11-25T15:41:44.451Z",
       "coverShape": "square",
-      "displayMode": "chat",
+      "displayMode": "rich",
       "chatSegments": [
         "v99\n热门工具新增更好用的影视站点：云播TV【干净、ui很好、追剧流畅】\n黑科技栏横幅加入了福利：流量卡领取【里面流量卡都是免费领取，官方卡自动放出低月租大流量卡，卡不是一直存在，官方下架就没有了只能等再次上架，有大流量需求的朋友可以自行进去查看】\n优化页面流畅度\n调整影视站点板块：\n手机进入热门工具里的影视站点看视频的时候点视频展开全屏播放，可能会出现视频画面不旋转横屏的线下，这是app端口问题，解决方案：点击全屏播放后，画面是竖屏的只需将手机旋转至横屏，左下角会出现旋转按键，点击视频将会旋转为横屏模式。也在影视站点上方增加跳转浏览器打开，浏览器打开观看视频可正常横屏播放\n",
         "v42\n新增：小说搜索引擎 \n这是一个网络小说搜索引擎，同一本小说可能搜出多个渠道，推荐首个，部分渠道含广告，广告谨慎点击！",
@@ -317,7 +327,8 @@
         "兽音译者\n众所周知，对内容进行文字加密，翻译转换成各种兽语，负责编码解密-加密兽语\n可直接快捷打开官网",
         "第三方工具网内广告谨慎点击！"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子"
     },
     {
       "title": "公告📢",
@@ -332,7 +343,7 @@
       "createdAt": "2026-10-29T01:47:11.528Z",
       "updatedAt": "2026-11-25T15:39:39.042Z",
       "coverShape": "landscape",
-      "displayMode": "normal",
+      "displayMode": "rich",
       "chatSegments": [
         "内容盒子26.10.31（1.9）v62\n界面介绍：主界面提供【内容】【黑科技】主状态栏\n内容栏：主要提供公告发布及使用技巧等有效内容提供，后续将会逐步扩充\n黑科技栏：主要提供小工具及作者或内置更新补充一些实用工具和网点共快捷使用\n目前内置有多个小工具 > 小工具栏在底部",
         "最新更新：\nv62\n优化程序",
@@ -344,7 +355,8 @@
         "优化整体流畅度、加载速度\n手机端优化了开屏白屏延迟问题，加载流畅度提升\n手机端优化了在打开一篇内容或者工具箱时，用手机返回键操作后直接退出APP的bug\n手机端打开内置快捷工具箱网点可直接APP内直开，不会跳转浏览器，减少不必要的跳转和延迟，提升便捷使用",
         "作者：酷白.Abai\n公众号：星海里找尘埃\n有问题或者好用的工具站点有想法扩充可到公众号反馈，谢谢"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子"
     },
     {
       "title": "装修中...1",
@@ -359,11 +371,12 @@
       "id": "pmvz2b10zgl5gx",
       "createdAt": "2026-11-02T09:34:12.466Z",
       "updatedAt": "2026-11-03T03:56:07.613Z",
-      "displayMode": "chat",
+      "displayMode": "rich",
       "chatSegments": [
         "装修中...1"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子"
     },
     {
       "title": "装修中...2",
@@ -378,11 +391,12 @@
       "id": "pmvz2bilepeni3",
       "createdAt": "2026-11-02T09:34:35.234Z",
       "updatedAt": "2026-11-03T03:55:59.957Z",
-      "displayMode": "chat",
+      "displayMode": "rich",
       "chatSegments": [
         "装修中...2"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子"
     },
     {
       "title": "装修中...3",
@@ -397,11 +411,12 @@
       "id": "pmvz2c7j6eq4k3",
       "createdAt": "2026-11-02T09:35:07.554Z",
       "updatedAt": "2026-11-03T03:55:52.279Z",
-      "displayMode": "chat",
+      "displayMode": "rich",
       "chatSegments": [
         "装修中...3"
       ],
-      "chatBubbleOrder": "normal"
+      "chatBubbleOrder": "normal",
+      "source": "来自内容盒子"
     }
   ],
   "deployMeta": {

@@ -405,11 +405,93 @@
     apple.href = dataUrl;
   }
 
+  // ---------- 图文正文：纯文本转排版 / 富文本清洗 ----------
+  // 旧数据是纯文本正文，迁移到图文模式时自动排出段落、话题、小标题、引用和链接。
+  function richEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function richInline(s) {
+    return richEsc(s)
+      .replace(/#([^#\n]{1,24})#/g, '<span class="hashtag">#$1#</span>')
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  }
+  function plainToRich(text) {
+    const s = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
+    if (!s) return '';
+    return s.split(/\n\s*\n/).map(function (block) {
+      const lines = block.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!lines.length) return '';
+      let html = lines.map(richInline).join('<br>');
+      const first = lines[0];
+      if (/^#{1,3}\s/.test(first)) {
+        html = richInline(first.replace(/^#{1,3}\s/, '')) + (lines.length > 1 ? '<br>' + lines.slice(1).map(richInline).join('<br>') : '');
+        return '<h3>' + html + '</h3>';
+      }
+      if (/^>\s?/.test(first)) {
+        html = richInline(first.replace(/^>\s?/, '')) + (lines.length > 1 ? '<br>' + lines.slice(1).map(richInline).join('<br>') : '');
+        return '<blockquote>' + html + '</blockquote>';
+      }
+      if (lines.length === 1 && /^[🎈📢🔔✨🌟📌💡👉【]/.test(first)) return '<h3>' + html + '</h3>';
+      return '<p>' + html + '</p>';
+    }).filter(Boolean).join('');
+  }
+  // 只放行安全标签与属性，避免后台粘贴的 HTML 把样式/脚本带进公开端
+  function sanitizeRich(html) {
+    try {
+      const doc = new DOMParser().parseFromString('<div id="cb-rich-root">' + String(html == null ? '' : html) + '</div>', 'text/html');
+      const root = doc.getElementById('cb-rich-root');
+      if (!root) return '';
+      const ok = { P: 1, BR: 1, DIV: 1, SPAN: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, S: 1,
+        H1: 1, H2: 1, H3: 1, H4: 1, BLOCKQUOTE: 1, HR: 1, IMG: 1, UL: 1, OL: 1, LI: 1, A: 1, SUB: 1, SUP: 1 };
+      function clean(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+          if (n.nodeType === 3) return;
+          if (n.nodeType !== 1) { node.removeChild(n); return; }
+          if (!ok[n.tagName]) {
+            while (n.firstChild) node.insertBefore(n.firstChild, n);
+            node.removeChild(n);
+            return;
+          }
+          const keep = {};
+          const src = n.getAttribute('src') || '';
+          if (n.tagName === 'IMG' && (/^data:image\//.test(src) || /^(https?:)?\/\//.test(src) || /^assets\//.test(src) || src.charAt(0) === '.')) {
+            keep.src = src; keep.alt = n.getAttribute('alt') || '';
+          }
+          if (n.tagName === 'A') {
+            const href = n.getAttribute('href') || '';
+            if (/^(https?:|mailto:)/.test(href) || href.charAt(0) === '#') {
+              keep.href = href; keep.target = '_blank'; keep.rel = 'noopener';
+            }
+          }
+          if (n.hasAttribute('style')) {
+            const st = n.getAttribute('style').split(';').filter(function (x) {
+              return /^\s*(color|background-color|font-size|text-align|font-weight|line-height)\s*:/i.test(x);
+            }).join(';');
+            if (st) keep.style = st;
+          }
+          Array.prototype.slice.call(n.attributes).forEach(function (a) { n.removeAttribute(a.name); });
+          Object.keys(keep).forEach(function (k) { if (keep[k] || keep[k] === '') n.setAttribute(k, keep[k]); });
+          clean(n);
+        });
+      }
+      clean(root);
+      return root.innerHTML;
+    } catch (e) { return ''; }
+  }
+  function stripRich(html) {
+    try {
+      const doc = new DOMParser().parseFromString(String(html == null ? '' : html), 'text/html');
+      return (doc.body.textContent || '').replace(/\u00a0/g, ' ').trim();
+    } catch (e) { return String(html || '').replace(/<[^>]+>/g, ''); }
+  }
+
   global.CBStore = {
     CONTENT_URL, seed, fetchContent, getCached, publicPosts, sortPosts,
     loadDraft, saveDraft, clearDraft,
     verifyPassword,
     uid, exportContent, fileToResizedDataURL,
+    plainToRich, sanitizeRich, stripRich,
     applyTheme, applyIcon, shade, hexToRgb
   };
 })(window);

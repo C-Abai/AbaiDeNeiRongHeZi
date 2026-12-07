@@ -429,28 +429,121 @@
   function openEditor(p) {
     editingId = p ? p.id : null;
     const isNew = !p;
-    const d = p || { title: '', category: 'article', summary: '', content: '', cover: '', pinned: false, order: 0, published: true };
+    const d = p || { title: '', category: 'article', summary: '', content: '', contentHtml: '',
+      displayMode: 'rich', cover: '', pinned: false, order: 0, published: true };
+    const mode0 = d.displayMode === 'chat' ? 'chat' : 'rich';
+    let displayMode = mode0;
     const modal = $('#modal');
     modal.innerHTML = '<button class="close" id="mClose">×</button><h3>' + (isNew ? '新建内容' : '编辑内容') + '</h3>'
       + '<div class="field"><label>标题</label><input type="text" id="f_title" value="' + esc(d.title) + '"/></div>'
       + '<div class="field"><label>分类</label><select id="f_cat"><option value="article"' + (d.category === 'article' ? ' selected' : '') + '>文章</option><option value="tech"' + (d.category === 'tech' ? ' selected' : '') + '>黑科技</option></select></div>'
-      + '<div class="field"><label>摘要</label><input type="text" id="f_sum" value="' + esc(d.summary) + '"/></div>'
-      + '<div class="field"><label>正文（支持换行）</label><textarea id="f_content">' + esc(d.content) + '</textarea></div>'
+      + '<div class="field"><label>摘要（首页卡片显示，留空自动取正文开头）</label><input type="text" id="f_sum" value="' + esc(d.summary || '') + '"/></div>'
+      + '<div class="field" id="f_richWrap"><label>正文（图文编辑器 · 像公众号一样排版）</label>'
+      + '<div class="rich-toolbar" id="f_richTools">'
+      + '<button type="button" data-cmd="bold" title="加粗"><b>B</b></button>'
+      + '<button type="button" data-cmd="italic" title="斜体"><i>I</i></button>'
+      + '<button type="button" data-cmd="underline" title="下划线"><u>U</u></button>'
+      + '<select id="f_richSize" title="字号"><option value="2">小</option><option value="3" selected>正常</option><option value="4">大</option><option value="5">特大</option><option value="6">超大</option></select>'
+      + '<span class="rich-div"></span>'
+      + '<button type="button" class="rich-color" data-color="#1f2329" style="background:#1f2329" title="默认色"></button>'
+      + '<button type="button" class="rich-color" data-color="#e53935" style="background:#e53935" title="红色"></button>'
+      + '<button type="button" class="rich-color" data-color="#ff8c00" style="background:#ff8c00" title="橙色"></button>'
+      + '<button type="button" class="rich-color" data-color="#07c160" style="background:#07c160" title="绿色"></button>'
+      + '<button type="button" class="rich-color" data-color="#4078f2" style="background:#4078f2" title="蓝色"></button>'
+      + '<button type="button" class="rich-color" data-color="#8a8f99" style="background:#8a8f99" title="灰色"></button>'
+      + '<span class="rich-div"></span>'
+      + '<button type="button" data-cmd="justifyLeft" title="左对齐">左</button>'
+      + '<button type="button" data-cmd="justifyCenter" title="居中">中</button>'
+      + '<button type="button" data-cmd="justifyRight" title="右对齐">右</button>'
+      + '<button type="button" data-cmd="formatBlock" data-val="h3" title="小标题">标题</button>'
+      + '<button type="button" data-cmd="insertUnorderedList" title="项目列表">☰</button>'
+      + '<button type="button" id="f_richHr" title="分隔线">—</button>'
+      + '<button type="button" id="f_richLink" title="插入链接">🔗</button>'
+      + '<button type="button" id="f_richImg" title="插入图片">🖼 图片</button>'
+      + '<button type="button" id="f_richClear" title="清除格式">清除</button>'
+      + '</div>'
+      + '<div class="rich-editor" id="f_rich" contenteditable="true"></div>'
+      + '<p class="help">选中文字后点工具栏即可排版；图片上传后自动压缩并插入正文。支持粘贴排版内容。</p>'
+      + '<input type="file" id="f_richFile" accept="image/*" multiple style="display:none"/></div>'
+      + '<div class="field" id="f_contentWrap" style="display:none"><label>正文（聊天气泡模式专用）</label><textarea id="f_content">' + esc(d.content) + '</textarea></div>'
       + '<div class="field"><label>显示模式</label><div class="seg" id="f_dmode">'
-      + '<button type="button" data-v="normal"' + (d.displayMode !== 'chat' ? ' class="active"' : '') + '>📄 普通</button>'
-      + '<button type="button" data-v="chat"' + (d.displayMode === 'chat' ? ' class="active"' : '') + '>💬 聊天界面</button></div>'
-      + '<p class="help" id="dmodeHelp">' + (d.displayMode === 'chat' ? '聊天界面：下方为逐条气泡内容，可直接编辑；留空气泡可在保存前删除。' : '聊天界面模式会把正文自动切分成气泡、以聊天形式展示；切换后下方出现气泡编辑区。') + '</p></div>'
-      + '<div id="chatSegWrap" style="' + (d.displayMode === 'chat' ? '' : 'display:none') + '"></div>'
-      + '<div class="field"><label>封面图</label><input type="file" id="f_cover" accept="image/*"/><img class="cover-preview" id="f_cover_prev" src="' + (d.cover || '') + '" style="' + (d.cover ? '' : 'display:none') + '"/></div>'
+      + '<button type="button" data-v="rich"' + (mode0 !== 'chat' ? ' class="active"' : '') + '>📰 图文文章（推荐）</button>'
+      + '<button type="button" data-v="chat"' + (mode0 === 'chat' ? ' class="active"' : '') + '>💬 聊天界面</button></div>'
+      + '<p class="help" id="dmodeHelp">' + (mode0 === 'chat' ? '聊天界面：下方为逐条气泡内容，可直接编辑。' : '图文文章：公众号式排版，支持图片、字号、颜色、分隔线，自动适配浅色/暗调/壁纸。') + '</p></div>'
+      + '<div id="chatSegWrap" style="' + (mode0 === 'chat' ? '' : 'display:none') + '"></div>'
+      + '<details class="adm-details"><summary>👤 作者信息与互动数据（可选，留空自动取站点默认）</summary>'
+      + '<div class="field"><label>作者昵称</label><input type="text" id="f_authorName" value="' + esc(d.authorName || '') + '" placeholder="留空取站点作者名"/></div>'
+      + '<div class="field"><label>作者头像（留空取站点图标）</label><input type="file" id="f_authorFile" accept="image/*"/><img class="cover-preview" id="f_authorPrev" src="' + esc(d.authorAvatar || '') + '" style="' + (d.authorAvatar ? '' : 'display:none') + '"/></div>'
+      + '<div class="field"><label>身份徽章</label><input type="text" id="f_badge" value="' + esc(d.authorBadge || '') + '" placeholder="如：资深成员"/></div>'
+      + '<div class="field"><label>副标题</label><input type="text" id="f_authorSub" value="' + esc(d.authorSub || '') + '" placeholder="如：楼主 · PC端"/></div>'
+      + '<div class="field"><label>来源文字</label><input type="text" id="f_source" value="' + esc(d.source || '') + '" placeholder="如：来自摄影馆"/></div>'
+      + '</details>'
+      + '<div class="field"><label>封面图（首页卡片配图）</label><input type="file" id="f_cover" accept="image/*"/><img class="cover-preview" id="f_cover_prev" src="' + (d.cover || '') + '" style="' + (d.cover ? '' : 'display:none') + '"/></div>'
+      + '<div class="field"><label>附加图片（可选，多张用逗号分隔的图片地址）</label><input type="text" id="f_images" value="' + esc((d.images || []).join(',')) + '" placeholder="assets/a.jpg,assets/b.jpg"/></div>'
       + '<div class="field"><label>封面展示方式</label><div class="seg" id="f_shape">'
       + '<button type="button" data-v="square"' + (d.coverShape !== 'landscape' ? ' class="active"' : '') + '>⬜ 正方形</button>'
-      + '<button type="button" data-v="landscape"' + (d.coverShape === 'landscape' ? ' class="active"' : '') + '>▭ 横屏宽幅（红框）</button>'
-      + '</div><p class="help" style="margin:4px 0 0">横屏宽幅会把封面显示为顶部通栏大图，并带红色边框突出。</p></div>'
-      + '<div class="checkbox-row"><input type="checkbox" id="f_pinned" ' + (d.pinned ? 'checked' : '') + '/><label for="f_pinned">置顶（显示在首页顶部）</label></div>'
+      + '<button type="button" data-v="landscape"' + (d.coverShape === 'landscape' ? ' class="active"' : '') + '>▭ 横屏宽幅</button>'
+      + '</div><p class="help" style="margin:4px 0 0">三张及以上配图自动排成三宫格；单图为右侧缩略图或通栏大图。</p></div>'
+      + '<div class="checkbox-row"><input type="checkbox" id="f_pinned" ' + (d.pinned ? 'checked' : '') + '/><label for="f_pinned">置顶（首页顶部单行显示，可多条）</label></div>'
       + '<div class="field"><label>排序（越大越靠前，同置顶内生效）</label><input type="number" id="f_order" value="' + (d.order || 0) + '"/></div>'
       + '<div class="checkbox-row"><input type="checkbox" id="f_pub" ' + (d.published !== false ? 'checked' : '') + '/><label for="f_pub">发布（取消则仅存为草稿）</label></div>'
       + '<div class="row"><button class="btn" id="mSave">保存</button><button class="btn ghost" id="mCancel">取消</button></div>';
     $('#modalMask').classList.add('show');
+    // ===== 图文富文本编辑器 =====
+    const richEl = $('#f_rich');
+    let richAuthorData = d.authorAvatar || '';
+    if (richEl) {
+      richEl.innerHTML = d.contentHtml ? CBStore.sanitizeRich(d.contentHtml) : CBStore.plainToRich(d.content || '');
+      function richExec(cmd, val) {
+        richEl.focus();
+        try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
+        document.execCommand(cmd, false, val);
+      }
+      const tools = $('#f_richTools');
+      tools.querySelectorAll('button[data-cmd]').forEach(function (b) {
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+          if (b.dataset.cmd === 'formatBlock') richExec('formatBlock', b.dataset.val);
+          else richExec(b.dataset.cmd, null);
+        });
+      });
+      tools.querySelectorAll('.rich-color').forEach(function (b) {
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () { richExec('foreColor', b.dataset.color); });
+      });
+      const sizeSel = $('#f_richSize');
+      if (sizeSel) sizeSel.onchange = function () { richExec('fontSize', sizeSel.value); };
+      const hrBtn = $('#f_richHr'); if (hrBtn) hrBtn.onclick = function () { richExec('insertHTML', '<hr/><p><br/></p>'); };
+      const linkBtn = $('#f_richLink'); if (linkBtn) linkBtn.onclick = function () {
+        const u = prompt('输入链接地址（需以 http:// 或 https:// 开头）');
+        if (u && /^https?:\/\//.test(u)) richExec('createLink', u);
+      };
+      const clrBtn = $('#f_richClear'); if (clrBtn) clrBtn.onclick = function () { richExec('removeFormat'); };
+      const imgBtn = $('#f_richImg'), imgFile = $('#f_richFile');
+      if (imgBtn && imgFile) {
+        imgBtn.onclick = function () { imgFile.click(); };
+        imgFile.onchange = async function (e) {
+          const files = Array.prototype.slice.call(e.target.files || []);
+          for (const f of files) {
+            try {
+              const url = await CBStore.fileToResizedDataURL(f, 960, .82);
+              richExec('insertHTML', '<p><img src="' + url + '" alt=""/></p><p><br/></p>');
+            } catch (err) { toast('图片处理失败'); }
+          }
+          e.target.value = '';
+        };
+      }
+    }
+    const authorFile = $('#f_authorFile');
+    if (authorFile) authorFile.onchange = async function (e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        richAuthorData = await CBStore.fileToResizedDataURL(f, 320, .82);
+        $('#f_authorPrev').src = richAuthorData;
+        $('#f_authorPrev').style.display = 'block';
+      } catch (err) { toast('头像处理失败'); }
+    };
     let coverData = d.cover || '';
     let shapeData = d.coverShape === 'landscape' ? 'landscape' : 'square';
     const shapeSeg = $('#f_shape');
@@ -465,7 +558,6 @@
     }
 
     // ===== 聊天界面模式：显示模式 + 气泡编辑 =====
-    let displayMode = d.displayMode === 'chat' ? 'chat' : 'normal';
     let chatSegData = Array.isArray(d.chatSegments) ? d.chatSegments.slice() : [];
     let chatBubbleOrder = d.chatBubbleOrder === 'reverse' ? 'reverse' : 'normal';
 
@@ -522,15 +614,20 @@
           dmodeSeg.querySelectorAll('button').forEach(function (x) { x.classList.remove('active'); });
           b.classList.add('active');
           const wrap = $('#chatSegWrap');
+          const richWrap = $('#f_richWrap'), contentWrap = $('#f_contentWrap');
           const help = $('#dmodeHelp');
           if (displayMode === 'chat') {
             wrap.style.display = '';
+            if (richWrap) richWrap.style.display = 'none';
+            if (contentWrap) contentWrap.style.display = '';
             if (!chatSegData.length) chatSegData = segmentToBubbles($('#f_content').value);
             renderChatSeg();
             if (help) help.textContent = '聊天界面：下方为逐条气泡内容，可直接编辑；留空气泡可在保存前删除。';
           } else {
             wrap.style.display = 'none';
-            if (help) help.textContent = '聊天界面模式会把正文自动切分成气泡、以聊天形式展示；切换后下方出现气泡编辑区。';
+            if (richWrap) richWrap.style.display = '';
+            if (contentWrap) contentWrap.style.display = 'none';
+            if (help) help.textContent = '图文文章：公众号式排版，支持图片、字号、颜色、分隔线，自动适配浅色/暗调/壁纸。';
           }
         });
       });
@@ -548,16 +645,27 @@
     $('#mClose').onclick = closeModal;
     $('#mCancel').onclick = closeModal;
     $('#mSave').onclick = function () {
+      const isChat = displayMode === 'chat';
+      const html = isChat ? '' : CBStore.sanitizeRich(richEl ? richEl.innerHTML : '');
+      const plain = isChat ? ($('#f_content') ? $('#f_content').value : '') : CBStore.stripRich(html);
+      const images = ($('#f_images').value || '').split(/[,，\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
       const data = {
         title: $('#f_title').value.trim(),
         category: $('#f_cat').value,
         summary: $('#f_sum').value.trim(),
-        content: $('#f_content').value,
+        content: plain,
+        contentHtml: html,
         displayMode: displayMode,
         chatSegments: chatSegData,
         chatBubbleOrder: chatBubbleOrder,
         cover: coverData,
+        images: images,
         coverShape: shapeData,
+        authorName: $('#f_authorName').value.trim(),
+        authorAvatar: richAuthorData || '',
+        authorBadge: $('#f_badge').value.trim(),
+        authorSub: $('#f_authorSub').value.trim(),
+        source: $('#f_source').value.trim(),
         pinned: $('#f_pinned').checked,
         order: parseInt($('#f_order').value || '0', 10),
         published: $('#f_pub').checked
@@ -617,6 +725,10 @@
       const interval = Math.max(1200, parseInt(b.interval, 10) || 3500);
       return '<div class="sub">🎠 自动滑动的横幅，类似广告位。可放多张横版图片，点击跳转链接，自动循环播放，同步适配浅色 / 暗调主题与公开端预览。</div>'
         + '<div class="checkbox-row"><label class="switch"><input type="checkbox" id="b_enabled" ' + (b.enabled !== false ? 'checked' : '') + '/><span class="slider"></span></label><label for="b_enabled">启用轮播横幅</label></div>'
+        + '<div class="field"><label>横幅位置（黑科技栏）</label><div class="seg" id="b_position">'
+        + '<button type="button" data-v="above"' + (b.position !== 'below' ? ' class="active"' : '') + '>⬆ 置顶栏上方</button>'
+        + '<button type="button" data-v="below"' + (b.position === 'below' ? ' class="active"' : '') + '>⬇ 置顶栏下方（原位置）</button></div>'
+        + '<p class="help" style="margin:4px 0 0">默认显示在置顶栏上方；如需恢复成文章列表下方、工具区上方的位置，点第二个按钮。</p></div>'
         + '<div class="field"><label>每张停留时长：<span id="b_interval_v">' + interval + '</span> 毫秒（1200–15000，越小切得越快）</label><input type="range" id="b_interval" min="1200" max="15000" step="100" value="' + interval + '"/></div>'
         + '<div class="sub" style="margin-top:12px">🖼 已添加的卡片（可用 ↑↓ 排序）</div>'
         + '<div id="bn_list">' + rows + '</div>'
@@ -700,6 +812,13 @@
         + '<div class="field"><label>浅色模式卡片模糊度：<span id="t_cblur_v">' + (t.cardBlur == null ? 0 : t.cardBlur) + '</span> px（仅浅色模式生效；默认 0 无模糊，越大越朦胧、背景越虚）</label><input type="range" id="t_cblur" min="0" max="30" value="' + (t.cardBlur == null ? 0 : t.cardBlur) + '"/></div>'
         + '<div class="field"><label>导航按钮透明度：<span id="t_bop_v">' + (t.barOpacity == null ? (t.wallpaper ? 55 : 92) : t.barOpacity) + '</span> %</label><input type="range" id="t_bop" min="0" max="100" value="' + (t.barOpacity == null ? (t.wallpaper ? 55 : 92) : t.barOpacity) + '"/></div>'
         + '<p class="help">内容气泡 = 文章/工具/小工具面板等卡片背景（含黑科技页「小工具」内容栏），数值越小越透；导航按钮 = 最上方「文章/黑科技/关于」三个切换按钮（不含上方标题），数值越小越透。</p>'
+        )
+      + collBlock('article', '📰 文章展示默认（作者徽章 / 副标题 / 来源）',
+          '<div class="sub">文章卡片与详情里作者行的默认文案；单篇内容可在编辑页里单独覆盖。</div>'
+        + '<div class="field"><label>身份徽章</label><input type="text" id="s_art_badge" value="' + esc((c.articleDisplay && c.articleDisplay.badge) || '') + '" placeholder="如：资深成员"/></div>'
+        + '<div class="field"><label>副标题</label><input type="text" id="s_art_sub" value="' + esc((c.articleDisplay && c.articleDisplay.sub) || '') + '" placeholder="如：楼主 · PC端"/></div>'
+        + '<div class="field"><label>来源文字</label><input type="text" id="s_art_source" value="' + esc((c.articleDisplay && c.articleDisplay.source) || '') + '" placeholder="如：来自内容盒子"/></div>'
+        + '<p class="help">作者昵称取上方「作者名称」，头像取「应用图标」，均可在本篇内容编辑页单独指定。</p>'
         )
       + collBlock('notice', '📢 强制提示更新（进入即弹窗 · 默认收纳）', noticeInner)
       + collBlock('banner', '🎠 顶部轮播横幅（自动滑动）', bannerInner(c))
@@ -886,6 +1005,11 @@
       content.config.siteTitle = $('#s_title').value.trim();
       content.config.siteDesc = $('#s_desc').value.trim();
       content.config.author = { name: $('#s_author').value.trim(), intro: $('#s_author_intro').value };
+      content.config.articleDisplay = {
+        badge: $('#s_art_badge').value.trim(),
+        sub: $('#s_art_sub').value.trim(),
+        source: $('#s_art_source').value.trim()
+      };
       content.config.showTools = $('#s_tools').checked;
       content.config.apkUrl = ($('#s_apk').value || '').trim();
       content.config.icon = iconData;
@@ -919,6 +1043,8 @@
     const bnEnabled = $('#b_enabled');
     const bnInterval = $('#b_interval');
     const bnList = $('#bn_list');
+    const bnPosSeg = $('#b_position');
+    let bnPosition = (content.config.banner && content.config.banner.position) || 'above';
     let bnItems = JSON.parse(JSON.stringify((content.config.banner && content.config.banner.items) || []));
     let bnEditIdx = -1;          // >=0 表示正在编辑该卡片
     let bnUploadData = '';       // 当前上传压缩后的图片 dataURL
@@ -926,6 +1052,7 @@
     function bnCommit() {
       content.config.banner = Object.assign(content.config.banner || {}, {
         enabled: bnEnabled ? bnEnabled.checked : true,
+        position: bnPosition,
         interval: bnInterval ? Math.max(1200, parseInt(bnInterval.value, 10) || 3500) : 3500,
         items: bnItems
       });
@@ -979,6 +1106,14 @@
     }
     if (bnEnabled) bnEnabled.addEventListener('change', bnCommit);
     if (bnInterval) bnInterval.addEventListener('input', function () { const v = $('#b_interval_v'); if (v) v.textContent = bnInterval.value; bnCommit(); });
+    if (bnPosSeg) bnPosSeg.querySelectorAll('button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        bnPosition = btn.dataset.v;
+        bnPosSeg.querySelectorAll('button').forEach(function (x) { x.classList.remove('active'); });
+        btn.classList.add('active');
+        bnCommit();
+      });
+    });
 
     const bFile = $('#b_img_file');
     if (bFile) bFile.onchange = async function (e) {

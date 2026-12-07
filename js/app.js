@@ -264,7 +264,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=112').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=113').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -468,7 +468,7 @@
 
   // === 列表搜索 / 置顶折叠：状态与辅助 ===
   const searchState = {};   // 各分类的搜索关键词
-  let pinnedOpen = true;    // 置顶卡片是否展开
+  let pinnedOpen = false;   // v113：置顶默认收起为顶部单行，多条时点小三角展开
 
   // 按关键词匹配：主题(分类)/标题/摘要/正文/标签
   function matchPost(p, kw) {
@@ -493,21 +493,73 @@
     });
     return out.length ? out : [text.trim()];
   }
-  // 生成一组帖子卡片（压缩尺寸由 CSS 控制）
+  // ===== 社区式信息流卡片（参考图1）=====
+  function postAuthor(p) {
+    const cfg = content.config || {};
+    const au = cfg.author || {};
+    const ad = cfg.articleDisplay || {};
+    return {
+      name: p.authorName || au.name || '内容盒子',
+      avatar: p.authorAvatar || cfg.icon || '',
+      badge: p.authorBadge || ad.badge || '资深成员',
+      level: p.authorLevel || '6',
+      sub: p.authorSub || ad.sub || '楼主 · PC端',
+      source: p.source || ad.source || '来自内容盒子'
+    };
+  }
+  function postImages(p) {
+    if (Array.isArray(p.images) && p.images.length) return p.images.filter(Boolean);
+    return p.cover ? [p.cover] : [];
+  }
+  function fmtShortDate(s) {
+    const d = new Date(s);
+    if (isNaN(+d)) return String(s || '').slice(5, 10);
+    return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function postExcerpt(p, len) {
+    let t = p.summary || CBStore.stripRich(p.contentHtml || '') || p.content || '';
+    t = String(t).replace(/\s+/g, ' ').trim();
+    len = len || 66;
+    return t.length > len ? t.slice(0, len) + '…' : t;
+  }
+  function feedCardHtml(p) {
+    const a = postAuthor(p);
+    const imgs = postImages(p);
+    const land = p.coverShape === 'landscape';
+    const newFlag = isPostNew(p) ? '<span class="post-new-flag">新</span>' : '';
+    const del = p.__local ? '<button class="link-del" data-pdel="' + esc(p.id) + '">删除</button>' : '';
+    const avatar = a.avatar
+      ? '<img class="feed-avatar" src="' + esc(a.avatar) + '" alt=""/>'
+      : '<div class="feed-avatar feed-avatar-def">' + esc(String(a.name).slice(0, 1)) + '</div>';
+    const top = '<div class="feed-top">' + avatar
+      + '<div class="feed-who"><div class="feed-name">' + esc(a.name)
+      + '<span class="feed-badge">' + esc(a.badge) + '</span>'
+      + '<span class="feed-level">' + esc(a.level) + '</span>'
+      + (p.__local ? '<span class="link-local-badge">本地</span>' : '') + '</div>'
+      + '<div class="feed-sub">' + esc(a.sub) + '</div></div>'
+      + '<button class="feed-more" aria-label="更多">···</button></div>';
+    const excerpt = postExcerpt(p);
+    const copy = '<div class="feed-copy"><div class="feed-title">' + esc(p.title) + newFlag + del + '</div>'
+      + (excerpt ? '<div class="feed-text">' + esc(excerpt) + '</div>' : '') + '</div>';
+    let media = '';
+    if (imgs.length) {
+      if (land && imgs.length === 1) {
+        media = '<div class="feed-media wide"><img src="' + esc(imgs[0]) + '" alt="" loading="lazy"/></div>';
+      } else if (imgs.length === 1) {
+        media = '<div class="feed-media side"><img src="' + esc(imgs[0]) + '" alt="" loading="lazy"/></div>';
+      } else {
+        media = '<div class="feed-imgs g' + Math.min(imgs.length, 4) + '">'
+          + imgs.slice(0, 4).map(function (u) { return '<img src="' + esc(u) + '" alt="" loading="lazy"/>'; }).join('')
+          + (imgs.length > 4 ? '<span class="feed-more-img">+' + (imgs.length - 4) + '</span>' : '') + '</div>';
+      }
+    }
+    const side = media.indexOf('feed-media side') >= 0;
+    const main = '<div class="feed-main' + (side ? ' side' : '') + '">' + copy + media + '</div>';
+    const foot = '<div class="feed-foot"><span class="feed-date">' + esc(fmtShortDate(p.updatedAt)) + ' · ' + esc(a.source) + '</span></div>';
+    return '<div class="card feed-card" data-id="' + esc(p.id) + '">' + top + main + foot + '</div>';
+  }
   function cardsHtml(list, category) {
-    return list.map(function (p) {
-      const land = p.coverShape === 'landscape' ? ' land' : '';
-      const badge = p.__local ? '<span class="link-local-badge">本地</span>' : '';
-      const del = p.__local ? '<button class="link-del" data-pdel="' + esc(p.id) + '">删除</button>' : '';
-      const newFlag = isPostNew(p) ? '<span class="post-new-flag">新</span>' : '';
-      const cover = p.cover
-        ? '<img class="card-cover' + land + '" src="' + esc(p.cover) + '" alt=""/>'
-        : '<div class="card-cover' + land + '"></div>';
-      return '<div class="card' + land + '" data-id="' + p.id + '">' + cover
-        + '<div class="card-body"><div class="card-title">' + esc(p.title) + badge + del + newFlag
-        + (p.pinned ? '<span class="pin-flag">置顶</span>' : '') + '</div>'
-        + '<p class="card-desc">' + esc(p.summary || '') + '</p></div></div>';
-    }).join('');
+    return list.map(function (p) { return feedCardHtml(p); }).join('');
   }
   // 列表主体（不含搜索栏与本地发帖入口）：有搜索词则过滤，否则分置顶折叠卡 + 普通列表
   function listInnerHtml(category, all, title) {
@@ -521,9 +573,19 @@
     const pinned = all.filter(function (p) { return p.pinned; });
     const others = all.filter(function (p) { return !p.pinned; });
     if (pinned.length) {
-      html += '<div class="pinned-card' + (pinnedOpen ? ' open' : '') + '">'
-        + '<div class="pinned-head" id="pinnedHead">📌 置顶内容 <span class="pinned-toggle">' + (pinnedOpen ? '▾' : '▸') + '</span></div>'
-        + '<div class="pinned-body" id="pinnedBody">' + cardsHtml(pinned, category) + '</div>'
+      const multi = pinned.length > 1;
+      // 置顶红点：任一条置顶帖有更新即提示；展开后红点落到对应的那条上
+      const anyNew = pinned.some(isPostNew);
+      html += '<div class="pin-bar' + (pinnedOpen ? ' open' : '') + '" id="pinBar">'
+        + '<div class="pin-bar-main" id="pinBarMain" data-id="' + esc(pinned[0].id) + '"' + (multi ? ' data-multi="1"' : '') + '>'
+        + '<span class="pin-tag">置顶</span><span class="pin-title">' + esc(pinned[0].title) + '</span>'
+        + (anyNew ? '<span class="pin-dot" id="pinDotBar"></span>' : '')
+        + (multi ? '<span class="pin-caret"></span>' : '') + '</div>'
+        + (multi ? '<div class="pin-panel" id="pinPanel">' + pinned.map(function (p) {
+          return '<div class="pin-row" data-id="' + esc(p.id) + '"><span class="pin-tag">置顶</span>'
+            + '<span class="pin-row-title">' + esc(p.title) + '</span>'
+            + (isPostNew(p) ? '<span class="pin-dot"></span>' : '') + '</div>';
+        }).join('') + '</div>' : '')
         + '</div>';
     }
     html += others.length ? cardsHtml(others, category) : '<div class="empty">还没有内容，去后台添加吧</div>';
@@ -547,16 +609,35 @@
     });
   }
   function bindPinnedToggle(main, category) {
-    const head = main.querySelector('#pinnedHead');
-    if (!head) return;
-    head.addEventListener('click', function () {
-      pinnedOpen = !pinnedOpen;
-      refreshListBody(main, category);
+    const bar = main.querySelector('#pinBar');
+    if (!bar) return;
+    const head = main.querySelector('#pinBarMain');
+    const panel = bar.querySelector('#pinPanel');
+    // v113：展开/收起只切样式 + 改 panel 高度，不重建列表 DOM——
+    // 下方卡片被 panel 高度变化平滑推开（弹动），且不会重播入场动画、不闪一下。
+    function applyOpen(open) {
+      pinnedOpen = open;
+      bar.classList.toggle('open', open);
+      if (panel) {
+        if (open) panel.style.maxHeight = panel.scrollHeight + 'px';
+        else panel.style.maxHeight = '0px';
+      }
+    }
+    if (pinnedOpen && panel) panel.style.maxHeight = panel.scrollHeight + 'px';
+    if (head) head.addEventListener('click', function () {
+      if (head.dataset.multi === '1') applyOpen(!pinnedOpen);
+      else openDetail(head.dataset.id);
+    });
+    bar.querySelectorAll('.pin-row').forEach(function (row) {
+      row.addEventListener('click', function () { openDetail(row.dataset.id); });
     });
   }
   function bindCards(main) {
     main.querySelectorAll('.card[data-id]').forEach(function (c) {
       c.addEventListener('click', function () { openDetail(c.dataset.id); });
+    });
+    main.querySelectorAll('.feed-more').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); toast('更多操作即将开放'); });
     });
     main.querySelectorAll('[data-pdel]').forEach(function (b) {
       b.addEventListener('click', function (e) {
@@ -568,11 +649,13 @@
     });
   }
 
-  function renderList(main, category, title, extraHtml) {
+  function renderList(main, category, title, extraHtml, bannerAboveHtml) {
     const all = CBStore.publicPosts(content, category).concat(localPostsAll());
     const kw = (searchState[category] || '').trim().toLowerCase();
     // v102：列表内局部搜索框已移除，统一用顶部全局搜索（覆盖文章/工具/快捷站点）
-    let html = '<div id="postListWrap">' + listInnerHtml(category, all, title) + '</div>';
+    // v113：横幅可置于置顶栏上方（bannerAboveHtml）——放在 #postListWrap 之前，
+    //       置顶栏是列表内第一块，所以横幅会出现在它上面；下方模式仍走 extraHtml。
+    let html = ((!kw && bannerAboveHtml) || '') + '<div id="postListWrap">' + listInnerHtml(category, all, title) + '</div>';
     // 非文章分类（黑科技）在无搜索词时追加工具/链接区；有搜索词则只显示匹配文章
     if (extraHtml && !kw) html += extraHtml;
     if (category === 'article') html += localPostComposerHtml();
@@ -958,8 +1041,15 @@
 
   function renderTech(main) {
     preconnectWatchSites(); // v100：影视站点域名提前建连，点击后秒进
-    const extra = bannerHtml() + techExtraHtml(); // 顶部横幅轮播（自动滑动卡片）
-    renderList(main, 'tech', '黑科技 · 文章', extra);
+    // v113：横幅位置由后台 banner.position 控制——
+    //   above（默认，新样式）：横幅在置顶栏上方；below（原位置）：横幅在文章列表下方、工具区上方。
+    const bp = (content.config && content.config.banner && content.config.banner.position) || 'above';
+    const banner = bannerHtml();
+    if (bp === 'below') {
+      renderList(main, 'tech', '黑科技 · 文章', banner + techExtraHtml());
+    } else {
+      renderList(main, 'tech', '黑科技 · 文章', techExtraHtml(), banner);
+    }
     bindTechExtra(main);
     bindBanner(main); // 顶部横幅轮播：自动播放 / 圆点 / 跟手手势
   }
@@ -1226,6 +1316,17 @@
     return esc(s == null ? '' : s).replace(/\n/g, '<br>');
   }
 
+  // 图文正文：优先用后台富文本 HTML，旧内容自动把纯文本排成公众号式段落
+  function articleBodyHtml(p) {
+    let html = p.contentHtml
+      ? CBStore.sanitizeRich(p.contentHtml)
+      : CBStore.plainToRich(p.content || p.summary || '');
+    const extras = (Array.isArray(p.images) ? p.images : []).filter(function (u) { return u && u !== p.cover; });
+    if (extras.length) {
+      html += extras.map(function (u) { return '<p><img src="' + esc(u) + '" alt=""/></p>'; }).join('');
+    }
+    return html;
+  }
   function openDetail(id) {
     const p = (content.posts || []).find(function (x) { return x.id === id; })
       || localPosts().find(function (x) { return x.id === id; });
@@ -1233,6 +1334,16 @@
     markPostSeen(p);
     const cardEl = document.querySelector('.card[data-id="' + id + '"]');
     if (cardEl) { const f = cardEl.querySelector('.post-new-flag'); if (f) f.remove(); }
+    // 点开置顶帖后清掉对应红点：展开态对应行 + 收起态栏红点（无其它未读置顶时）
+    const bar = document.querySelector('#pinBar');
+    if (bar) {
+      const row = bar.querySelector('.pin-row[data-id="' + id + '"]');
+      if (row) { const d = row.querySelector('.pin-dot'); if (d) d.remove(); }
+      const stillNew = Array.prototype.some.call(bar.querySelectorAll('.pin-row'), function (r) {
+        return r.querySelector('.pin-dot');
+      });
+      if (!stillNew) { const bd = bar.querySelector('#pinDotBar'); if (bd) bd.remove(); }
+    }
     const body = $('#ovBody');
     const land = p.coverShape === 'landscape' ? ' land' : '';
     if (p.displayMode === 'chat') {
@@ -1258,10 +1369,21 @@
         + '<div class="chat-bubbles">' + bubbles + '</div>'
         + '</div>';
     } else {
-      body.innerHTML = (p.cover ? '<img class="article-cover' + land + '" src="' + p.cover + '"/>' : '')
+      const a = postAuthor(p);
+      const avatar = a.avatar
+        ? '<img class="feed-avatar" src="' + esc(a.avatar) + '" alt=""/>'
+        : '<div class="feed-avatar feed-avatar-def">' + esc(String(a.name).slice(0, 1)) + '</div>';
+      const author = '<div class="article-author">' + avatar
+        + '<div class="feed-who"><div class="feed-name">' + esc(a.name)
+        + '<span class="feed-badge">' + esc(a.badge) + '</span>'
+        + '<span class="feed-level">' + esc(a.level) + '</span></div>'
+        + '<div class="feed-sub">' + esc(a.sub) + ' · ' + esc(fmtDate(p.updatedAt)) + '</div></div></div>'
+      body.innerHTML = '<div class="article-view">'
+        + (p.cover ? '<img class="article-cover' + land + '" src="' + esc(p.cover) + '" alt=""/>' : '')
         + '<h1 class="article-h1">' + esc(p.title) + '</h1>'
-        + '<div class="article-meta">' + (p.category === 'tech' ? '黑科技' : '文章') + ' · ' + fmtDate(p.updatedAt) + '</div>'
-        + '<div class="article-content">' + esc(p.content || '') + '</div>';
+        + author
+        + '<div class="article-rich">' + articleBodyHtml(p) + '</div>'
+        + '</div>';
     }
     $('#overlay').classList.add('show');
     body.scrollTop = 0;
