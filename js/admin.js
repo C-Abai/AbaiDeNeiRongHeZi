@@ -225,7 +225,7 @@
   const ADMIN_KEY = 'nebadmin2026';
   // 正式站点根地址：后台可能在本地 / 预览容器（127.0.0.1:端口）里打开，
   // 对外链接一律用这个固定域名，绝不能用 location.origin 拼，否则显示/复制出去的是无效本地地址。
-  const PUBLIC_ORIGIN = 'https://2118301017820069888.app.workbuddy.host';
+  const PUBLIC_ORIGIN = 'https://abai-6.app.workbuddy.host';
   // 已部署的引导页（兜底默认值，仅当用户未自行填写时填入后台输入框；可随时在后台修改）
   const DEFAULT_INSTALL_URL = PUBLIC_ORIGIN + '/guide.html?sharecode=LXZ6WX2ERL';
   if (new URLSearchParams(location.search).get('key') !== ADMIN_KEY) {
