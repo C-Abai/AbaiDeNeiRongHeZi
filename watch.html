@@ -8,19 +8,11 @@
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; background: #000; overflow: hidden; color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
-  #bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10;
-    display: flex; align-items: center; gap: 10px;
-    padding: 6px 10px; padding-top: calc(6px + env(safe-area-inset-top));
-    background: rgba(15, 17, 21, .82); backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px); }
-  #bar .tip { flex: 1; font-size: 11px; line-height: 1.4; color: #c9ced6; }
-  #bar button { flex: none; border: none; background: #07c160; color: #fff;
-    font-size: 12px; font-weight: 700; padding: 7px 10px; border-radius: 8px; white-space: nowrap; }
-  #bar button:active { background: #06a852; }
-  #frame { position: fixed; left: 0; right: 0; bottom: 0; width: 100%;
+  /* v122：移除顶部提示栏与「浏览器打开」按钮，iframe 从顶部铺满整屏 */
+  #frame { position: fixed; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%;
     border: 0; background: #000; z-index: 1; }
   /* v100：占位层改半透明——iframe 已有画面时能透出来，不再「明明加载好了还挡着转圈」 */
-  #loading { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  #loading { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 5;
     display: flex; align-items: center; justify-content: center; gap: 9px;
     background: rgba(11, 13, 16, .58); color: #d7dce3; font-size: 13px;
     transition: opacity .18s ease; }
@@ -31,10 +23,6 @@
 </style>
 </head>
 <body>
-<div id="bar">
-  <div class="tip">若视频没旋转，将手机转成横屏，点左下角旋转按钮即可</div>
-  <button id="openBrowser" type="button">浏览器打开 ↗</button>
-</div>
 <div id="loading"><span class="spin"></span><span>正在加载影视站点…</span></div>
 <iframe id="frame" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; accelerometer; gyroscope; screen-orientation"
   referrerpolicy="no-referrer"
@@ -46,15 +34,7 @@
     var url = q.get('url') || '';
     var frame = document.getElementById('frame');
     var loading = document.getElementById('loading');
-    // 提示栏高度 -> iframe / 占位层从栏下方铺满，不遮挡站点内容
-    function layout() {
-      var h = document.getElementById('bar').offsetHeight;
-      frame.style.top = h + 'px';
-      frame.style.height = 'calc(100% - ' + h + 'px)';
-      loading.style.top = h + 'px';
-    }
-    layout();
-    window.addEventListener('resize', layout);
+    // v122：顶部提示栏已移除，iframe 与占位层由 CSS 直接铺满整屏，无需再按栏高计算布局
     // v100：iframe 有内容即淡出（load 事件通常要等全部广告脚本，太慢）
     var hideTimer = null;
     function hideLoading() { clearTimeout(hideTimer); loading.classList.add('hide'); }
@@ -89,36 +69,13 @@
       loading.classList.add('hide');
     }
 
-    // 主题跟随（新站机制：cb_user_dim='0' 用户选浅色 -> 浅底深字细栏；'1'/null 用深色）
+    // 主题跟随（新站机制：cb_user_dim='0' 用户选浅色 -> 浅底深字加载层；'1'/null 用深色）
     try {
       if (localStorage.getItem('cb_user_dim') === '0') {
-        var bar = document.getElementById('bar'), tip = bar.querySelector('.tip');
-        bar.style.background = 'rgba(255,255,255,.92)';
-        tip.style.color = '#4a525d';
         loading.style.background = 'rgba(244,246,249,.72)';
         loading.style.color = '#5b6470';
       }
     } catch (e) {}
-
-    // 「浏览器打开」：安卓用 intent 唤起系统浏览器（实测可跳出并横屏）；其他平台兜底新窗口
-    document.getElementById('openBrowser').onclick = function () {
-      if (!url) return;
-      var target = url;
-      if (/Android/i.test(navigator.userAgent || '')) {
-        var b = /^(https?):\/\/([^\s#]+)$/i.exec(url);
-        if (b) {
-          target = 'intent://' + b[2] + '#Intent;scheme=' + b[1]
-            + ';S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
-        }
-      }
-      var a = document.createElement('a');
-      a.href = target;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    };
   })();
 </script>
 <!-- v98：51.la 脚本移到 body 末尾，避免同步脚本阻塞 <head> 解析造成黑屏；检测代码原样静态写死 -->

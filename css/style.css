@@ -593,9 +593,23 @@ input[type=range] { width: 100%; accent-color: var(--green); }
 @keyframes pr-spin { to { transform: rotate(360deg); } }
 body.dim #pullRefresh { background: rgba(20,23,30,.94); }
 
-/* 更新后「已更新最新版本」小气泡：顶部居中、小巧、自动消失，不占屏、只出现一次 */
+/* v122：下拉刷新后首页模块依次「跳动」一次，直观看到页面已刷新 */
+@keyframes pr-bump {
+  0%   { transform: translateY(0) scale(1); opacity: 1; }
+  35%  { transform: translateY(-10px) scale(1.015); opacity: .82; }
+  70%  { transform: translateY(3px) scale(.995); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.pr-bump-item { animation: pr-bump .46s cubic-bezier(.34,1.4,.5,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .pr-bump-item { animation: none !important; }
+}
+
+/* 更新后「已更新最新版本」小气泡：底部居中、小巧、自动消失，不占屏、只出现一次 */
+/* v122：从顶部移到下方弹出，避免遮挡顶部下拉刷新区域；位置略高于普通 toast 以防重叠 */
 #versionToast {
-  position: fixed; left: 50%; top: 14px; transform: translateX(-50%) translateY(-10px);
+  position: fixed; left: 50%; bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(10px);
   background: rgba(31,35,41,.94); color: #fff; padding: 7px 15px; border-radius: 999px;
   font-size: 12px; font-weight: 500; z-index: 220; opacity: 0; white-space: nowrap;
   pointer-events: none; box-shadow: 0 4px 18px rgba(0,0,0,.28); transition: opacity .25s, transform .25s;

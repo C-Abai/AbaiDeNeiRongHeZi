@@ -135,6 +135,34 @@
     function atTop() {
       return (window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0) <= 2;
     }
+    // v122：只有按住顶部 header 那块开始下滑才触发，页面其它位置下拉不刷新
+    function inTopZone(y) {
+      const h = $('.header');
+      if (!h) return y <= 96;
+      const r = h.getBoundingClientRect();
+      return y >= r.top - 8 && y <= r.bottom + 16;
+    }
+    // v122：让首页模块依次跳动一次，直观看到「已刷新」（内容没变也跳，给出明确反馈）
+    // 真实列表包在 #main > div 里，直接取可见的业务模块（区块标题 / 置顶栏 / 卡片 / 工具 / 站点分组）
+    // 逐个跳，比只跳外层大容器更醒目；取不到时退回到外层子元素。
+    function bumpModules() {
+      const main = $('#main');
+      if (!main) return;
+      let kids = Array.prototype.slice.call(
+        main.querySelectorAll('.section-title, .pin-bar, .card, .tool, .tool-tile, .link-group, .install-card, .author-card')
+      );
+      if (!kids.length) kids = Array.prototype.slice.call(main.children);
+      kids.forEach(function (k, i) {
+        k.classList.remove('pr-bump-item');
+        k.style.animationDelay = (i * 0.05) + 's';
+        void k.offsetWidth;               // 强制回流，保证每次刷新都重播动画
+        k.classList.add('pr-bump-item');
+      });
+      clearTimeout(main.__bumpT);
+      main.__bumpT = setTimeout(function () {
+        kids.forEach(function (k) { k.classList.remove('pr-bump-item'); k.style.animationDelay = ''; });
+      }, 1500);
+    }
 
     async function doRefresh() {
       busy = true;
@@ -155,6 +183,8 @@
           if (reg && reg.update) { try { reg.update(); } catch (e) {} }
         } catch (e) {}
       }
+      // v122：模块跳动一次，让用户直观看到页面被刷新了（重绘后 DOM 是新节点，这里重新取）
+      bumpModules();
       // 至少展示 700ms，避免一闪而过让用户以为没反应
       const wait = Math.max(0, 700 - (Date.now() - t0));
       setTimeout(function () {
@@ -166,6 +196,8 @@
 
     window.addEventListener('touchstart', function (e) {
       if (blocked() || !atTop() || e.touches.length !== 1) return;
+      // v122：起点必须落在顶部 header 区域，其它位置下拉一律不触发刷新
+      if (!inTopZone(e.touches[0].clientY)) return;
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
       dragging = true;
@@ -377,7 +409,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=121').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=122').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
