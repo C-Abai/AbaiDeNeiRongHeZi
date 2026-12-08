@@ -170,6 +170,24 @@
     return seed();
   }
 
+  // 【v121 下拉刷新】强制走网络拉同域 content.json 并 await，给手势一个明确的「完成」信号。
+  // 与 fetchContent 的区别：fetchContent 有缓存立即返回（首屏零等待），无法满足「松手后
+  // 必须等刷新结果再收起指示器」的需求。这里 await 同域请求（毫秒级，带 cache-bust），
+  // 拿到后统一走 applyFresh 去重/写缓存/重绘；GitHub 全量校验仍在后台跑（慢，不阻塞手势收尾），
+  // 覆盖「只改了仓库 content.json、没重新部署」的场景。
+  function pullRefresh(opts) {
+    opts = opts || {};
+    const ctx = { ghApplied: false };
+    if (USE_GITHUB_SYNC) crossCheckGithub(opts, ctx);
+    return fetchJsonT(CONTENT_URL, 8000).then(function (fresh) {
+      const before = cacheStr();
+      applyFresh(fresh, opts, ctx, 'local');
+      return { ok: true, changed: cacheStr() !== before };
+    }).catch(function () {
+      return { ok: false, changed: false };
+    });
+  }
+
   // 内容确有变化才写缓存 + 重绘，避免无谓的界面抖动。
   // ctx/src 是来源优先级：两条链路并行时，GitHub 版生效后忽略随后到达的托管旧快照，
   // 否则「谁最后返回谁覆盖」，刚同步的新内容会被部署快照冲回去。
@@ -490,7 +508,7 @@
   }
 
   global.CBStore = {
-    CONTENT_URL, seed, fetchContent, getCached, publicPosts, sortPosts,
+    CONTENT_URL, seed, fetchContent, pullRefresh, getCached, publicPosts, sortPosts,
     loadDraft, saveDraft, clearDraft,
     verifyPassword,
     uid, exportContent, fileToResizedDataURL,

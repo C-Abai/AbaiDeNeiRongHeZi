@@ -87,6 +87,119 @@
     try { localStorage.setItem('cb_seen_baseline_ts', content.deployMeta.ts); } catch (e) {}
   }
 
+  // ===== v121 顶部下拉刷新：同步内容与界面（网页版 / APK 通用，APK 无需重装）=====
+  // 原理：页面用 window 自然滚动、header sticky。仅在滚动到顶部且手势向下时接管，
+  // 松手超过阈值 → CBStore.pullRefresh 强制拉线上 content.json 并重绘内容；
+  // 同时 reg.update() 检查 SW 外壳更新，若有新版本由 controllerchange 自动 reload 同步界面。
+  // 只在主界面（非浮层 / 非工具弹窗 / 非预览）生效，避免与详情滚动、工具弹窗冲突。
+  function bindPullRefresh() {
+    if (PREVIEW) return;
+    const THRESHOLD = 66;   // 松手触发刷新的下拉距离
+    const MAX = 92;         // 指示器最大跟手位移
+    let startY = 0, startX = 0, dragging = false, dist = 0, busy = false;
+    let ind = null;
+
+    function indicator() {
+      if (ind) return ind;
+      ind = document.createElement('div');
+      ind.id = 'pullRefresh';
+      ind.innerHTML = '<span class="pr-spin"></span><span class="pr-label">下拉刷新</span>';
+      document.body.appendChild(ind);
+      return ind;
+    }
+    function setIndicator(d, label, spinning) {
+      const el = indicator();
+      el.style.setProperty('--pr-y', d + 'px');
+      el.classList.add('show');
+      el.classList.toggle('spinning', !!spinning);
+      const lab = el.querySelector('.pr-label');
+      if (lab && label) lab.textContent = label;
+    }
+    function hideIndicator(delay) {
+      const el = ind;
+      if (!el) return;
+      clearTimeout(el.__hideT);
+      el.__hideT = setTimeout(function () {
+        el.classList.remove('show', 'spinning');
+        el.style.setProperty('--pr-y', '0px');
+        const lab = el.querySelector('.pr-label');
+        if (lab) lab.textContent = '下拉刷新';
+      }, delay || 0);
+    }
+    function blocked() {
+      if (busy) return true;
+      if ($('#overlay') && $('#overlay').classList.contains('show')) return true;
+      if ($('#toolPop') && $('#toolPop').classList.contains('show')) return true;
+      return false;
+    }
+    function atTop() {
+      return (window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0) <= 2;
+    }
+
+    async function doRefresh() {
+      busy = true;
+      setIndicator(52, '正在刷新…', true);
+      const t0 = Date.now();
+      let res = { ok: false, changed: false };
+      try {
+        if (window.CBStore && CBStore.pullRefresh) {
+          res = await CBStore.pullRefresh({
+            onUpdate: function (fresh) { content = fresh; paint(); syncUpdateNotice(); }
+          });
+        }
+      } catch (e) {}
+      // 顺带检查 SW 外壳更新：有新版本会由 controllerchange 自动 reload（同步界面）
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && reg.update) { try { reg.update(); } catch (e) {} }
+        } catch (e) {}
+      }
+      // 至少展示 700ms，避免一闪而过让用户以为没反应
+      const wait = Math.max(0, 700 - (Date.now() - t0));
+      setTimeout(function () {
+        busy = false;
+        hideIndicator(120);
+        toast(res.ok ? (res.changed ? '内容已更新' : '已是最新') : '刷新失败，请检查网络');
+      }, wait);
+    }
+
+    window.addEventListener('touchstart', function (e) {
+      if (blocked() || !atTop() || e.touches.length !== 1) return;
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      dragging = true;
+      dist = 0;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', function (e) {
+      if (!dragging || busy || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      const dx = e.touches[0].clientX - startX;
+      // 横向意图明显 / 向上滑 / 不在顶部 → 交还浏览器正常滚动
+      if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !atTop()) {
+        if (dist > 0) hideIndicator(0);
+        dragging = false; dist = 0;
+        return;
+      }
+      dist = Math.min(MAX, dy * 0.5); // 阻尼：跟手位移减半
+      e.preventDefault();             // 阻止橡皮筋回弹
+      setIndicator(dist, dist >= THRESHOLD ? '松开刷新' : '下拉刷新', false);
+    }, { passive: false });
+
+    window.addEventListener('touchend', function () {
+      if (!dragging) return;
+      dragging = false;
+      if (dist >= THRESHOLD) doRefresh();
+      else hideIndicator(0);
+      dist = 0;
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', function () {
+      dragging = false; dist = 0; hideIndicator(0);
+    }, { passive: true });
+  }
+
   // ===== 更新后「已更新最新版本」小气泡（仅刷新那一次出现一次，之后不再出现）=====
   function showVersionToast(msg) {
     let el = $('#versionToast');
@@ -264,7 +377,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=120').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=121').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -298,6 +411,7 @@
     // 首屏绘制后，后台静默预载工具引擎（不阻塞首屏）；这样点开小工具时通常已就绪、零等待
     ensureTools();
     handleInstall();
+    bindPullRefresh();   // v121：顶部下拉刷新（内容 + 界面同步）
   }
 
   // v102：底部导航水滴高亮——把 .nav-thumb 滑到选中项并做水滴形变
