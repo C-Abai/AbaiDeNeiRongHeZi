@@ -265,7 +265,7 @@
       ? escNl(cfg.installText)
       : '手机浏览器打开本页，点上方按钮即可安装到主屏；若已配置 APK 链接，可直接下载安装包，离线也能用。';
     var apkUrl = cfg.apkUrl || '';
-    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v128 / 内容：v128';
+    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v129 / 内容：v129';
     var devOn = false;
     try { devOn = sessionStorage.getItem('cb_pc_dev') === '1'; } catch (e) {}
     var html = '<div class="about-page">';
@@ -277,7 +277,7 @@
       + '<div class="about-card about-author" id="aboutAuthorPanel" style="display:none">'
       + '<div class="about-author-name">' + esc(au.name || '作者') + '</div>'
       + '<div class="about-text">' + escNl(au.intro || '') + '</div>'
-      + (devOn ? '<a class="about-admin" href="admin.html?key=nebadmin2026" onclick="event.stopPropagation()">Hi · 后台管理</a>' : '') + '</div>';
+      + (devOn ? '<a class="about-admin" href="admin.html?key=nebadmin2026" onclick="event.stopPropagation()" title="后台管理">Hi</a>' : '') + '</div>';
     html += '<section class="about-card"><h3>📲 安装 APP</h3>'
       + '<div class="install-mini"><div class="install-top"><div class="install-icon">📱</div>'
       + '<div class="install-head"><div class="install-name">安装到手机</div><div class="install-sub">' + installText + '</div></div></div>'
@@ -302,7 +302,7 @@
       if (panel && !panel.querySelector('.about-admin')) {
         var a = document.createElement('a');
         a.className = 'about-admin'; a.href = 'admin.html?key=nebadmin2026';
-        a.textContent = 'Hi · 后台管理';
+        a.textContent = 'Hi'; a.title = '后台管理';
         panel.appendChild(a);
       }
       try { sessionStorage.setItem('cb_pc_dev', '1'); } catch (e) {}
