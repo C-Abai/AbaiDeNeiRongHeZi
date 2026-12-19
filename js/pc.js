@@ -265,7 +265,7 @@
       ? escNl(cfg.installText)
       : '手机浏览器打开本页，点上方按钮即可安装到主屏；若已配置 APK 链接，可直接下载安装包，离线也能用。';
     var apkUrl = cfg.apkUrl || '';
-    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v129 / 内容：v129';
+    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v130 / 内容：v130';
     var devOn = false;
     try { devOn = sessionStorage.getItem('cb_pc_dev') === '1'; } catch (e) {}
     var html = '<div class="about-page">';
@@ -567,12 +567,24 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(render, 120); // 输入防抖，避免逐字整页重建
   });
+  // 主题按钮图标：浅色显示月亮（点击进暗调），暗调显示太阳（点击回浅色）
+  var ICON_MOON = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  var ICON_SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2 12h2.2M19.8 12H22M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>';
+  function applyThemeIcon(theme) {
+    var btn = $('#themeBtn');
+    if (!btn) return;
+    var dark = theme === 'dark';
+    btn.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    btn.title = dark ? '切换到浅色主题' : '切换到暗调主题';
+    btn.classList.remove('swap'); void btn.offsetWidth; btn.classList.add('swap');
+  }
   $('#themeBtn').onclick = function () {
     var cur = document.documentElement.getAttribute('data-theme');
     var next = cur === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
+    applyThemeIcon(next);
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-    toast(next === 'dark' ? '已切换到深色' : '已切换到浅色');
+    toast(next === 'dark' ? '已切换到暗调' : '已切换到浅色');
   };
   $('#railToggle').onclick = function () {
     var side = $('#side'); side.classList.toggle('expanded');
@@ -619,6 +631,7 @@
       saved = (cachedTheme && cachedTheme.config && cachedTheme.config.theme && cachedTheme.config.theme.dimMode) ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+    applyThemeIcon(saved === 'dark' ? 'dark' : 'light');
 
     var cached = window.CBStore ? CBStore.getCached() : null;
     if (cached) { prepare(cached); render(); }
