@@ -36,7 +36,19 @@
     var d = p.updatedAt || p.createdAt || '';
     return d ? String(d).slice(0, 10) : '内容盒子';
   }
-  function catName(cat) { return cat === 'tech' ? '工具 / 影视' : '文章'; }
+  function catName(cat) { return cat === 'tech' ? '工具文章' : '文章'; }
+
+  // 后台头像 / 站点图标：优先站点图标配置，其次引导页图标，再退到文章作者头像，最后本地启动图
+  function siteIcon() {
+    var cfg = state.content.config || {};
+    return cfg.icon || (cfg.guide && cfg.guide.icon) || (state.posts[0] && state.posts[0].authorAvatar) || ('splash-icon.jpg' + SC);
+  }
+  function authorAvatarUrl() {
+    var cfg = state.content.config || {};
+    var au = cfg.author || {};
+    return au.avatar || au.avatarUrl || (state.posts[0] && state.posts[0].authorAvatar) || siteIcon();
+  }
+  function coverSrc(p) { return p.cover || p.authorAvatar || authorAvatarUrl(); }
 
   /* ---------------- 数据准备 ---------------- */
   function prepare(data) {
@@ -69,9 +81,11 @@
   function applyConfig() {
     var cfg = state.content.config || {};
     if (cfg.siteTitle) $('#brandName').textContent = cfg.siteTitle;
-    var icon = cfg.icon;
+    // 左上角品牌图标与作者头像统一走后台配置（站点图标 / 引导页图标 / 作者头像），不再显示内置灯泡
+    var icon = siteIcon();
     if (icon) {
       var logo = $('#brandLogo');
+      logo.innerHTML = '';
       var img = document.createElement('img');
       img.src = icon; img.alt = '';
       img.onerror = function () { img.remove(); };
@@ -79,9 +93,10 @@
     }
     var author = cfg.author || {};
     if (author.name) $('#authorName').textContent = author.name;
-    var av = author.avatar || author.avatarUrl;
+    var av = authorAvatarUrl();
     if (av) {
       var a = $('#authorAvatar');
+      a.innerHTML = '';
       var im = document.createElement('img');
       im.src = av; im.alt = '';
       im.onerror = function () { im.remove(); };
@@ -89,8 +104,8 @@
     } else if (author.name) {
       $('#authorAvatar').textContent = String(author.name).slice(0, 1);
     }
-    $('#articleCount').textContent = state.posts.filter(function (p) { return p.category === 'article'; }).length;
-    $('#techCount').textContent = state.posts.filter(function (p) { return p.category === 'tech'; }).length;
+    $('#articleCount').textContent = state.posts.length;
+    $('#techCount').textContent = state.links.length;
     $('#favCount').textContent = state.favs.size;
     applyAds(cfg.ads || {});
     fetchVersion();
@@ -145,16 +160,17 @@
   /* ---------------- 渲染片段 ---------------- */
   function pinSvg() { return '<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9L21.5 12l-7.1 3.1L12 22l-2.4-6.9L2.5 12l7.1-3.1z"/></svg>'; }
   function coverHTML(p, ph) {
-    if (p.cover) {
-      return '<img src="' + esc(p.cover) + '" loading="lazy" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+    var src = coverSrc(p);
+    if (src) {
+      return '<img src="' + esc(src) + '" loading="lazy" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
         + '<div class="' + (ph === 'feat' ? 'ph' : 'placeholder') + '" style="display:none">📄</div>';
     }
     return '<div class="' + (ph === 'feat' ? 'ph' : 'placeholder') + '">📄</div>';
   }
   function filteredPosts() {
     var arr = state.posts.slice();
-    if (state.view === 'article') arr = arr.filter(function (p) { return p.category === 'article'; });
-    if (state.view === 'tech') arr = arr.filter(function (p) { return p.category === 'tech'; });
+    // 工具/影视栏目只展示快捷站点，不再显示文章；tech 文章归入文章栏，标记「工具文章」
+    if (state.view === 'tech' && !state.search) return [];
     if (state.view === 'fav') arr = arr.filter(function (p) { return state.favs.has(p.id); });
     if (state.view === 'about') return [];
     if (state.search) {
@@ -177,7 +193,7 @@
     return '<article class="card" style="animation-delay:' + (i * .05) + 's" data-id="' + esc(p.id) + '" onclick="openDetail(\'' + esc(p.id) + '\')">'
       + '<div class="card-cover">' + coverHTML(p)
       + (p.pinned ? '<span class="pin-tag">' + pinSvg() + ' 置顶</span>' : '')
-      + '<span class="cat-tag">' + (p.category === 'tech' ? '工具/影视' : '文章') + '</span></div>'
+      + '<span class="cat-tag">' + catName(p.category) + '</span></div>'
       + '<div class="card-body"><div class="card-title">' + esc(p.title) + '</div>'
       + '<div class="card-sum">' + esc(p.summary || p.content || '点击查看详细内容') + '</div>'
       + '<div class="card-foot"><span>内容盒子</span><span class="dot"></span><span>' + dateOf(p) + '</span>'
@@ -213,8 +229,9 @@
     var cfg = state.content.config || {};
     var title = cfg.siteTitle || '内容盒子';
     var who = (cfg.author && cfg.author.name) ? cfg.author.name : '';
+    var ico = siteIcon();
     return '<section class="hero anchor-target" id="sec-hero"><div class="hero-shine"></div><div class="orb o1"></div><div class="orb o2"></div>'
-      + '<div class="hero-inner"><div class="hero-icon"><svg viewBox="0 0 24 24"><path d="M12 2C7 2 3 6 3 11c0 3.5 2 6.5 5 8.5V22h8v-2.5c3-2 5-5 5-8.5 0-5-4-9-9-9z"/></svg></div>'
+      + '<div class="hero-inner"><div class="hero-icon">' + (ico ? '<img src="' + esc(ico) + '" alt="">' : '<svg viewBox="0 0 24 24"><path d="M12 2C7 2 3 6 3 11c0 3.5 2 6.5 5 8.5V22h8v-2.5c3-2 5-5 5-8.5 0-5-4-9-9-9z"/></svg>') + '</div>'
       + '<div><h1>欢迎回来' + (who ? '，' + esc(who) : '') + ' 👋</h1><p>' + esc(title) + ' · 手机 App 与电脑端内容实时同步<br>按区域整理，想找什么点顶部导航直达</p></div>'
       + '<div class="hero-stats"><div class="stat"><b data-n="' + state.posts.length + '">' + state.posts.length + '</b><span>篇内容</span></div>'
       + '<div class="stat"><b data-n="' + state.links.length + '">' + state.links.length + '</b><span>快捷站点</span></div>'
@@ -225,9 +242,24 @@
   }
 
   var viewNames = {
-    home: ['首页', '概览'], article: ['文章', '全部文章'], tech: ['工具 / 影视', '发现'],
+    home: ['首页', '概览'], article: ['文章', '全部文章'], tech: ['工具 / 影视', '快捷站点'],
     fav: ['我的收藏', '收藏夹'], about: ['关于本站', '信息']
   };
+
+  // 快捷站点区块：首页与「工具 / 影视」栏共用，全部站点按后台分组展示
+  function quickSitesHTML(anchorId, title) {
+    var qhtml = '';
+    var qfilterBar = '<div class="tabs" id="qtabs"><span class="tab' + (state.qfilter === 'all' ? ' active' : '') + '" data-f="all">全部</span>'
+      + state.groups.map(function (g) { return '<span class="tab' + (state.qfilter === g.key ? ' active' : '') + '" data-f="' + esc(g.key) + '">' + esc(g.name) + '</span>'; }).join('')
+      + '</div>';
+    state.groups.filter(function (g) { return state.qfilter === 'all' || state.qfilter === g.key; }).forEach(function (g) {
+      qhtml += '<div class="qgroup" data-key="' + esc(g.key) + '"><div class="qgroup-head"><span class="g-ico">' + g.emoji + '</span><h3>' + esc(g.name) + '</h3>'
+        + '<span class="g-desc">' + esc(g.desc) + '</span><span class="g-line"></span></div>'
+        + '<div class="quick-grid">' + g.items.map(quickHTML).join('') + '</div></div>';
+    });
+    return '<section class="sec anchor-target" id="' + anchorId + '">'
+      + sectionHead('⚡', title, '共 ' + state.links.length + ' 个站点 · 按用途分组，一点即达', qfilterBar) + qhtml + '</section>';
+  }
 
   function render() {
     var vn = viewNames[state.view] || viewNames.home;
@@ -243,24 +275,23 @@
       html += '<section class="sec anchor-target" id="sec-pinned">'
         + sectionHead('📌', '置顶精选', '最重要的内容，先看这里', '<span class="sec-more" data-goto="sec-latest">查看全部 →</span>')
         + '<div class="featured">' + pinned.map(featuredHTML).join('') + '</div></section>';
+      html += quickSitesHTML('sec-quick', '快捷站点');
+    }
 
-      var qhtml = '';
-      var qfilterBar = '<div class="tabs" id="qtabs"><span class="tab' + (state.qfilter === 'all' ? ' active' : '') + '" data-f="all">全部</span>'
-        + state.groups.map(function (g) { return '<span class="tab' + (state.qfilter === g.key ? ' active' : '') + '" data-f="' + esc(g.key) + '">' + esc(g.name) + '</span>'; }).join('')
-        + '</div>';
-      state.groups.filter(function (g) { return state.qfilter === 'all' || state.qfilter === g.key; }).forEach(function (g) {
-        qhtml += '<div class="qgroup" data-key="' + esc(g.key) + '"><div class="qgroup-head"><span class="g-ico">' + g.emoji + '</span><h3>' + esc(g.name) + '</h3>'
-          + '<span class="g-desc">' + esc(g.desc) + '</span><span class="g-line"></span></div>'
-          + '<div class="quick-grid">' + g.items.map(quickHTML).join('') + '</div></div>';
-      });
-      html += '<section class="sec anchor-target" id="sec-quick">' + sectionHead('⚡', '快捷站点', '按用途分组，一点即达', qfilterBar) + qhtml + '</section>';
+    // 工具 / 影视：只展示全部快捷站点，不再出现黑科技文章
+    if (state.view === 'tech' && !state.search) {
+      var techHtml = '<div style="margin-top:18px">' + heroHTML() + '</div>' + quickSitesHTML('sec-quick', '全部快捷站点');
+      contentEl.innerHTML = techHtml;
+      $('#anchorbar').classList.add('hidden');
+      bindTabs(); countUp(); return;
     }
 
     if (state.view === 'about') {
       var cfg = state.content.config || {};
       var au = cfg.author || {};
+      var aboutIcon = siteIcon();
       html += '<div class="hero" style="margin-top:18px"><div class="hero-shine"></div><div class="orb o1"></div>'
-        + '<div class="hero-inner"><div class="hero-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></div>'
+        + '<div class="hero-inner"><div class="hero-icon">' + (aboutIcon ? '<img src="' + esc(aboutIcon) + '" alt="">' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>') + '</div>'
         + '<div><h1>关于内容盒子</h1><p>作者：' + esc(au.name || '酷白.Abai') + ' · 版本 3.0 · 电脑版</p></div></div></div>'
         + '<div class="card" style="cursor:default;padding:26px;display:block;margin-top:20px"><h2 style="font-size:16px;margin-bottom:14px">这是一个可安装到手机的内容 App</h2>'
         + '<div style="font-size:12.5px;color:var(--text-2);line-height:2.1">用电脑打开时，你会看到这套为宽屏设计的精简界面；<br>用手机或 APK 打开时，则是熟悉的移动版界面。<br><br>'
@@ -273,7 +304,7 @@
 
     var listTitle = state.search ? '搜索结果' : state.view === 'article' ? '全部文章' : state.view === 'tech' ? '工具与影视内容' : state.view === 'fav' ? '我收藏的内容' : '最新内容';
     var listDesc = state.search ? '关键词「' + esc(state.search) + '」' : state.view === 'fav' ? '点卡片右下角星标收藏' : '按发布时间与置顶排序';
-    var tabs = '<div class="tabs" id="tabs"><span class="tab active" data-f="all">全部</span><span class="tab" data-f="article">文章</span><span class="tab" data-f="tech">工具/影视</span></div>';
+    var tabs = '<div class="tabs" id="tabs"><span class="tab active" data-f="all">全部</span><span class="tab" data-f="article">文章</span><span class="tab" data-f="tech">工具文章</span></div>';
     html += '<section class="sec anchor-target" id="sec-latest" style="margin-top:' + (isHome ? 26 : 20) + 'px">'
       + sectionHead('🗂', listTitle, listDesc, tabs)
       + (ps.length ? '<div class="cards">' + ps.map(cardHTML).join('') + '</div>'
@@ -363,7 +394,8 @@
   function openDetail(id) {
     var p = state.posts.find(function (x) { return x.id === id; });
     if (!p) return;
-    var cover = p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '<div class="placeholder">📄</div>';
+    var coverSrcVal = coverSrc(p);
+    var cover = coverSrcVal ? '<img src="' + esc(coverSrcVal) + '" alt="">' : '<div class="placeholder">📄</div>';
     var body = p.contentHtml
       ? (window.CBStore ? CBStore.sanitizeRich(p.contentHtml) : esc(p.contentHtml))
       : esc(p.content || p.summary || '').split('\n').map(function (l) { return l.trim() ? '<p>' + l + '</p>' : ''; }).join('');
