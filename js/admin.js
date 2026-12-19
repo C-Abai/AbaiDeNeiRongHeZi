@@ -2,6 +2,7 @@
   const $ = function (s, r) { return (r || document).querySelector(s); };
   const app = $('#app');
   let content = null;
+  let pcEditMode = false; // PC 可视化编辑模式开关
 
   // ===== 后台实时预览：每次保存草稿自动推送到预览 iframe（公开端效果所见即所得）=====
   let previewOpen = false;
@@ -349,9 +350,348 @@
     } catch (e) { /* 超时 / 离线：沿用本机数据，不影响使用 */ }
   }
 
+  /* ============================================================
+     PC 可视化编辑模式
+     在后台同一页面上下文运行，直接复用 openEditor / publishToGitHub /
+     exportContent 等后台能力。文本写进 config.pcTexts，公开端 pc.js 读取。
+     ============================================================ */
+  const PC_TEXT_LABELS = {
+    heroWelcome: '横幅欢迎语', heroSlogan: '横幅主标语', heroDesc: '横幅介绍文字',
+    statPosts: '统计·内容', statLinks: '统计·站点', statPinned: '统计·置顶',
+    secPinned: '置顶区标题', secPinnedDesc: '置顶区说明',
+    secQuick: '快捷站点区标题', secQuickDesc: '快捷站点区说明',
+    secLatest: '最新内容区标题', secLatestDesc: '最新内容区说明',
+    viewAll: '查看全部按钮', anchorHome: '锚点·概览', anchorPinned: '锚点·置顶',
+    anchorQuick: '锚点·快捷站点', anchorLatest: '锚点·最新内容',
+    navHome: '导航·首页', navArticle: '导航·文章', navTech: '导航·工具影视',
+    navFav: '导航·收藏', navAbout: '导航·关于', navBrowse: '导航分组名',
+    brandSub: '品牌副标题', searchPlaceholder: '搜索框提示'
+  };
+  function pct(key) {
+    const cfg = content.config || (content.config = {});
+    const t = cfg.pcTexts || (cfg.pcTexts = {});
+    const defs = {
+      heroWelcome: '欢迎回来', heroSlogan: '一站式内容工具箱',
+      heroDesc: '把常用文章、工具与影视站点收进同一个入口。<br>手机 App 与电脑两端内容实时同步，按区域整理，想找什么点顶部导航直达。',
+      statPosts: '篇内容', statLinks: '快捷站点', statPinned: '置顶',
+      secPinned: '置顶精选', secPinnedDesc: '最重要的内容，先看这里',
+      secQuick: '快捷站点', secQuickDesc: '按用途分组，一点即达',
+      secLatest: '最新内容', secLatestDesc: '按发布时间与置顶排序',
+      viewAll: '查看全部 →', anchorHome: '概览', anchorPinned: '置顶精选',
+      anchorQuick: '快捷站点', anchorLatest: '最新内容',
+      navHome: '首页', navArticle: '文章', navTech: '工具 / 影视', navFav: '我的收藏', navAbout: '关于本站',
+      navBrowse: '浏览', brandSub: 'PC · 宽屏版', searchPlaceholder: '搜索文章、工具、站点…'
+    };
+    return (t[key] != null && t[key] !== '') ? t[key] : defs[key];
+  }
+  // 可编辑文本：虚线框，点一下变输入框，失焦即保存
+  function edText(key, tag, cls) {
+    const val = pct(key);
+    return '<' + (tag || 'span') + ' class="pce-text ' + (cls || '') + '" data-pce-key="' + key + '" title="点击编辑：' + esc(PC_TEXT_LABELS[key] || key) + '">' + val + '</' + (tag || 'span') + '>';
+  }
+
+  function enterPCEdit() {
+    pcEditMode = true;
+    document.body.classList.add('pc-edit-mode');
+    loadPcCss();
+    renderPCEdit();
+  }
+  function exitPCEdit() {
+    pcEditMode = false;
+    document.body.classList.remove('pc-edit-mode');
+    closeModal();
+    renderShell();
+  }
+  function loadPcCss() {
+    if (document.getElementById('pcCssForEdit')) return;
+    const l = document.createElement('link');
+    l.id = 'pcCssForEdit'; l.rel = 'stylesheet';
+    l.href = 'css/pc.css?sharecode=LXZ6WX2ERL&pv=' + Date.now();
+    document.head.appendChild(l);
+    if (!document.getElementById('pcEditCss')) {
+      const l2 = document.createElement('link');
+      l2.id = 'pcEditCss'; l2.rel = 'stylesheet';
+      l2.href = 'css/pc-edit.css?sharecode=LXZ6WX2ERL&pv=' + Date.now();
+      document.head.appendChild(l2);
+    }
+  }
+
+  function pceSave() {
+    CBStore.saveDraft(content);
+    toast('已保存（点「发布上线」推到所有设备）');
+  }
+
+  function renderPCEdit() {
+    const cfg = content.config || (content.config = {});
+    const posts = (content.posts || []).slice();
+    const links = (cfg.links || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+    const groups = (cfg.linkGroups || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+    const pinned = posts.filter(function (p) { return p.pinned; });
+    const author = cfg.author || {};
+    const icon = cfg.icon || (cfg.guide && cfg.guide.icon) || 'splash-icon.jpg';
+    const authorAv = author.avatar || author.avatarUrl || (posts[0] && posts[0].authorAvatar) || icon;
+
+    let html = '<div class="pce-toolbar">'
+      + '<span class="pce-brand">🖥 PC 编辑模式 <em>所见即所得</em></span>'
+      + '<span class="pce-spacer"></span>'
+      + '<span class="pce-status" id="pceStatus">改动自动存本机草稿</span>'
+      + '<button class="btn ghost" id="pceExit">返回后台</button>'
+      + '<button class="btn ghost" id="pceExport">导出 content.json</button>'
+      + '<button class="btn" id="pcePublish">🚀 发布上线</button>'
+      + '</div>';
+
+    html += '<div class="app pce-app">'
+      + '<aside class="side expanded">'
+      + '<div class="rail-head"><div class="brand-logo">' + (icon ? '<img src="' + esc(icon) + '" alt="">' : '') + '</div>'
+      + '<div class="brand-text"><div class="brand-name">' + esc(cfg.siteTitle || '内容盒子') + '</div><div class="brand-sub">' + edText('brandSub') + '</div></div></div>'
+      + '<div class="nav-label">' + edText('navBrowse') + '</div>'
+      + '<nav class="nav">'
+      + '<div class="nav-item"><span class="nt">' + edText('navHome') + '</span></div>'
+      + '<div class="nav-item"><span class="nt">' + edText('navArticle') + '</span></div>'
+      + '<div class="nav-item"><span class="nt">' + edText('navTech') + '</span></div>'
+      + '<div class="nav-item"><span class="nt">' + edText('navFav') + '</span></div>'
+      + '<div class="nav-item"><span class="nt">' + edText('navAbout') + '</span></div>'
+      + '</nav>'
+      + '<div class="side-spacer"></div>'
+      + '<div class="side-foot"><div class="avatar">' + (authorAv ? '<img src="' + esc(authorAv) + '" alt="">' : '酷') + '</div>'
+      + '<div class="who"><b>' + esc(author.name || '作者') + '</b><small>可视化编辑中</small></div></div>'
+      + '</aside>';
+
+    html += '<main class="main"><div class="topbar">'
+      + '<div class="crumb">PC 可视化编辑 <span>/ 内容首页</span></div>'
+      + '<div class="search"><input placeholder="' + esc(pct('searchPlaceholder')) + '" data-pce-key="searchPlaceholder" disabled/>'
+      + '<span class="kbd">编辑态</span></div>'
+      + '</div><div class="scroll"><nav class="anchorbar">'
+      + '<div class="anchor">' + edText('anchorHome') + '</div>'
+      + '<div class="anchor">' + edText('anchorPinned') + '</div>'
+      + '<div class="anchor">' + edText('anchorQuick') + '</div>'
+      + '<div class="anchor">' + edText('anchorLatest') + '</div>'
+      + '</nav><div class="wrap">';
+
+    // Hero 横幅（文本可编辑）
+    html += '<section class="hero"><div class="hero-inner">'
+      + '<div class="hero-icon">' + (icon ? '<img src="' + esc(icon) + '" alt="">' : '') + '</div>'
+      + '<div><h1>' + edText('heroWelcome', 'span') + ' 👋</h1>'
+      + '<p><b class="hero-slogan">' + edText('heroSlogan') + '</b> · ' + esc(cfg.siteTitle || '内容盒子') + '，' + edText('heroDesc') + '</p></div>'
+      + '<div class="hero-stats"><div class="stat"><b>' + posts.length + '</b><span>' + edText('statPosts') + '</span></div>'
+      + '<div class="stat"><b>' + links.length + '</b><span>' + edText('statLinks') + '</span></div>'
+      + '<div class="stat"><b>' + pinned.length + '</b><span>' + edText('statPinned') + '</span></div></div>'
+      + '</div></section>';
+
+    // 置顶精选
+    html += '<section class="sec"><div class="sec-head"><span class="sec-ico">📌</span><h2>' + edText('secPinned')
+      + '</h2><span class="desc">' + edText('secPinnedDesc') + '</span></div>'
+      + '<div class="pce-section-bar"><span class="pce-hint">拖动/按钮调整顺序，点卡片编辑</span>'
+      + '<button class="pce-add" data-add="post">＋ 添加置顶文章</button></div>'
+      + '<div class="featured">';
+    if (!pinned.length) html += '<div class="pce-empty">暂无置顶，点上方按钮添加</div>';
+    pinned.forEach(function (p, i) {
+      html += pcePostCard(p, i, pinned.length, true);
+    });
+    html += '</div></section>';
+
+    // 快捷站点（分组 + 加号）
+    html += '<section class="sec"><div class="sec-head"><span class="sec-ico">⚡</span><h2>' + edText('secQuick')
+      + '</h2><span class="desc">' + edText('secQuickDesc') + '</span></div>';
+    const byGroup = {};
+    links.forEach(function (l) { const g = l.groupId || '__other'; (byGroup[g] = byGroup[g] || []).push(l); });
+    const groupList = groups.map(function (g) { return { id: g.id, name: g.name }; }).concat([{ id: '__other', name: '其他站点' }]);
+    groupList.forEach(function (g) {
+      const items = byGroup[g.id] || [];
+      html += '<div class="pce-group"><div class="pce-group-head"><b>📁 ' + esc(g.name) + '</b>'
+        + '<button class="pce-add" data-add="link" data-group="' + esc(g.id) + '">＋ 添加站点</button></div>'
+        + '<div class="quick-grid">';
+      if (!items.length) html += '<div class="pce-empty">暂无站点，点「添加站点」</div>';
+      items.forEach(function (l, i) { html += pceLinkCard(l, i, items.length); });
+      html += '</div></div>';
+    });
+    html += '</section>';
+
+    // 最新内容（全部文章）
+    html += '<section class="sec"><div class="sec-head"><span class="sec-ico">🗂</span><h2>' + edText('secLatest')
+      + '</h2><span class="desc">' + edText('secLatestDesc') + '</span></div>'
+      + '<div class="pce-section-bar"><span class="pce-hint">文章增删改排序，与手机端共用同一份数据</span>'
+      + '<button class="pce-add" data-add="post">＋ 添加文章</button></div>'
+      + '<div class="cards">';
+    if (!posts.length) html += '<div class="pce-empty">暂无文章，点上方按钮添加</div>';
+    posts.forEach(function (p, i) { html += pcePostCard(p, i, posts.length, false); });
+    html += '</div></section>';
+
+    html += '</div></div></main></div>';
+    app.innerHTML = html;
+    bindPCEdit();
+  }
+
+  function pcePostCard(p, i, total, isPinned) {
+    const cover = p.cover || p.authorAvatar || (content.config && (content.config.author || {}).avatar) || '';
+    const cat = p.category === 'tech' ? '工具文章' : '文章';
+    return '<article class="card pce-card" data-id="' + esc(p.id) + '" data-kind="post">'
+      + '<div class="card-cover">' + (cover ? '<img src="' + esc(cover) + '" alt="">' : '<div class="placeholder">📄</div>')
+      + (p.pinned ? '<span class="pin-tag">📌 置顶</span>' : '') + '<span class="cat-tag">' + cat + '</span></div>'
+      + '<div class="card-body"><div class="card-title">' + esc(p.title) + '</div>'
+      + '<div class="card-sum">' + esc(p.summary || (p.content || '').slice(0, 60) || '点击查看详细内容') + '</div>'
+      + '<div class="pce-actions">'
+      + '<button class="pce-btn" data-act="edit-post" data-id="' + esc(p.id) + '">编辑</button>'
+      + '<button class="pce-btn" data-act="pin" data-id="' + esc(p.id) + '">' + (p.pinned ? '取消置顶' : '置顶') + '</button>'
+      + '<button class="pce-btn" data-act="up" data-id="' + esc(p.id) + '" ' + (i === 0 ? 'disabled' : '') + '>↑</button>'
+      + '<button class="pce-btn" data-act="down" data-id="' + esc(p.id) + '" ' + (i === total - 1 ? 'disabled' : '') + '>↓</button>'
+      + '<button class="pce-btn danger" data-act="del-post" data-id="' + esc(p.id) + '">删除</button>'
+      + '</div></div></article>';
+  }
+  function pceLinkCard(l, i, total) {
+    return '<div class="quick pce-quick" data-id="' + esc(l.id) + '" data-kind="link">'
+      + '<div class="q-ico">' + (l.icon ? '<img src="' + esc(l.icon) + '" alt="">' : '🔗') + '</div>'
+      + '<div class="pce-quick-body"><div class="q-name">' + esc(l.title || l.name || '站点') + '</div>'
+      + '<div class="q-desc">' + esc(l.description || l.desc || '') + '</div>'
+      + '<div class="pce-actions">'
+      + '<button class="pce-btn" data-act="edit-link" data-id="' + esc(l.id) + '">编辑</button>'
+      + '<button class="pce-btn" data-act="up-link" data-id="' + esc(l.id) + '" ' + (i === 0 ? 'disabled' : '') + '>↑</button>'
+      + '<button class="pce-btn" data-act="down-link" data-id="' + esc(l.id) + '" ' + (i === total - 1 ? 'disabled' : '') + '>↓</button>'
+      + '<button class="pce-btn danger" data-act="del-link" data-id="' + esc(l.id) + '">删除</button>'
+      + '</div></div></div>';
+  }
+
+  function bindPCEdit() {
+    const exit = $('#pceExit'); if (exit) exit.onclick = exitPCEdit;
+    const pub = $('#pcePublish'); if (pub) pub.onclick = async function () {
+      const ok = await publishToGitHub(content, false);
+      if (ok) toast('✅ 已发布上线，所有设备重开即同步');
+    };
+    const exp = $('#pceExport'); if (exp) exp.onclick = function () {
+      const out = JSON.parse(JSON.stringify(content));
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'content.json'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      toast('已导出 content.json');
+    };
+
+    // 文本：点击编辑，失焦保存
+    app.querySelectorAll('.pce-text').forEach(function (el) {
+      el.addEventListener('click', function () {
+        if (el.classList.contains('editing')) return;
+        el.classList.add('editing');
+        const key = el.dataset.pceKey;
+        const raw = (content.config.pcTexts && content.config.pcTexts[key] != null)
+          ? content.config.pcTexts[key]
+          : el.textContent.replace(/<br>/g, '\n');
+        const multiline = /Desc$/.test(key) || key === 'heroDesc';
+        if (multiline) {
+          const ta = document.createElement('textarea'); ta.value = raw; ta.className = 'pce-input';
+          el.textContent = ''; el.appendChild(ta); ta.focus(); ta.select();
+          ta.addEventListener('blur', function () { commit(el, key, ta.value); });
+          ta.addEventListener('keydown', function (e) { if (e.key === 'Escape') { el.textContent = pct(key); el.classList.remove('editing'); } });
+        } else {
+          el.contentEditable = 'true'; el.focus();
+          try { const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
+          el.addEventListener('blur', function () { commit(el, key, el.textContent.trim()); }, { once: true });
+          el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+        }
+      });
+    });
+    function commit(el, key, val) {
+      el.classList.remove('editing'); el.contentEditable = 'false';
+      const cfg = content.config || (content.config = {});
+      cfg.pcTexts = cfg.pcTexts || {};
+      cfg.pcTexts[key] = val;
+      pceSave();
+      renderPCEdit();
+    }
+
+    // 添加按钮
+    app.querySelectorAll('[data-add]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.add === 'post') openEditor(null);
+        else openPCEdLink(null, b.dataset.group || '');
+      };
+    });
+
+    // 卡片操作
+    app.querySelectorAll('[data-act]').forEach(function (b) {
+      b.onclick = function () {
+        const act = b.dataset.act, id = b.dataset.id;
+        if (act === 'edit-post') {
+          const p = (content.posts || []).find(function (x) { return x.id === id; });
+          if (p) openEditor(p);
+        } else if (act === 'del-post') {
+          if (!confirm('确定删除这篇文章？')) return;
+          content.posts = (content.posts || []).filter(function (x) { return x.id !== id; });
+          pceSave(); renderPCEdit();
+        } else if (act === 'pin') {
+          const p = (content.posts || []).find(function (x) { return x.id === id; });
+          if (p) { p.pinned = !p.pinned; pceSave(); renderPCEdit(); }
+        } else if (act === 'up' || act === 'down') {
+          moveItem(content.posts || [], id, act === 'up' ? -1 : 1);
+          pceSave(); renderPCEdit();
+        } else if (act === 'edit-link') {
+          const l = ((content.config.links) || []).find(function (x) { return x.id === id; });
+          if (l) openPCEdLink(l, l.groupId || '');
+        } else if (act === 'del-link') {
+          if (!confirm('确定删除这个快捷站点？')) return;
+          content.config.links = (content.config.links || []).filter(function (x) { return x.id !== id; });
+          pceSave(); renderPCEdit();
+        } else if (act === 'up-link' || act === 'down-link') {
+          moveItem(content.config.links || [], id, act === 'up-link' ? -1 : 1);
+          pceSave(); renderPCEdit();
+        }
+      };
+    });
+  }
+
+  function moveItem(arr, id, dir) {
+    const i = arr.findIndex(function (x) { return x.id === id; });
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    arr.forEach(function (x, k) { x.order = k + 1; });
+  }
+
+  // PC 编辑模式专用快捷站点编辑弹窗（字段与后台工具栏一致）
+  function openPCEdLink(lk, groupId) {
+    const isNew = !lk;
+    const cfg = content.config || (content.config = {});
+    const groups = cfg.linkGroups || [];
+    const d = lk || { title: '', url: '', description: '', icon: '' };
+    const groupOpts = '<option value="">未分组</option>' + groups.map(function (g) {
+      return '<option value="' + esc(g.id) + '" ' + (groupId === g.id ? 'selected' : '') + '>' + esc(g.name) + '</option>';
+    }).join('');
+    const m = $('#modal');
+    m.innerHTML = '<button class="close" id="mClose">×</button><h3>' + (isNew ? '添加快捷站点' : '编辑快捷站点') + '</h3>'
+      + '<div class="field"><label>名称</label><input type="text" id="l_title" value="' + esc(d.title || '') + '"/></div>'
+      + '<div class="field"><label>网址</label><input type="text" id="l_url" value="' + esc(d.url || '') + '" placeholder="https://..."/></div>'
+      + '<div class="field"><label>介绍</label><input type="text" id="l_desc" value="' + esc(d.description || d.desc || '') + '"/></div>'
+      + '<div class="field"><label>分组</label><select id="l_group">' + groupOpts + '</select></div>'
+      + '<div class="field"><label>图标（可选，上传图片）</label><input type="file" id="l_icon" accept="image/*"/><img class="cover-preview" id="l_icon_prev" src="' + esc(d.icon || '') + '" style="' + (d.icon ? '' : 'display:none') + '"/></div>'
+      + '<div class="row"><button class="btn" id="lSave">保存</button><button class="btn ghost" id="lCancel">取消</button></div>';
+    $('#modalMask').classList.add('show');
+    let iconData = d.icon || '';
+    $('#l_icon').onchange = async function (e) {
+      const file = e.target.files[0]; if (!file) return;
+      try { iconData = await CBStore.fileToResizedDataURL(file, 256, 0.9); $('#l_icon_prev').src = iconData; $('#l_icon_prev').style.display = 'block'; }
+      catch (err) { toast('图片处理失败'); }
+    };
+    $('#mClose').onclick = closeModal;
+    $('#lCancel').onclick = closeModal;
+    $('#lSave').onclick = function () {
+      const title = $('#l_title').value.trim(), url = $('#l_url').value.trim();
+      if (!title || !url) { toast('请填写名称和网址'); return; }
+      if (!/^https?:\/\//i.test(url)) { toast('网址需以 http(s):// 开头'); return; }
+      const gid = $('#l_group').value || null;
+      if (isNew) {
+        cfg.links = cfg.links || [];
+        cfg.links.push({ id: 'l_' + CBStore.uid(), title: title, url: url, description: $('#l_desc').value.trim(), icon: iconData, groupId: gid, order: cfg.links.length + 1 });
+      } else {
+        const target = cfg.links.find(function (x) { return x.id === lk.id; });
+        if (target) { target.title = title; target.url = url; target.description = $('#l_desc').value.trim(); target.icon = iconData; target.groupId = gid; }
+      }
+      pceSave(); closeModal(); renderPCEdit();
+    };
+  }
+
   function renderShell() {
     app.innerHTML =
       '<div class="admin-bar"><span class="ab-title">后台管理</span>'
+      + '<button class="btn ghost" id="pcEditBtn">🖥 PC 编辑模式</button>'
       + '<button class="btn ghost" id="adminThemeBtn"></button>'
       + '<button class="btn ghost" id="previewBtn">👁 预览</button><button class="btn ghost" id="logout">退出</button></div>'
       + '<div class="admin-tabs"><button class="tab active" data-t="posts">内容</button>'
@@ -362,6 +702,7 @@
       + '<div id="panel"></div>';
     $('#logout').onclick = function () { boot(); };
     $('#previewBtn').onclick = openPreview;
+    $('#pcEditBtn').onclick = function () { enterPCEdit(); };
     // 后台暗调开关：切换后台界面自身的浅色/暗调（套用后台调好的暗调参数），选择本机记忆
     const themeBtn = $('#adminThemeBtn');
     function updateThemeBtn() { themeBtn.textContent = getAdminDim() ? '☀️ 浅色' : '🌙 暗调'; }
@@ -725,9 +1066,15 @@
       }
       CBStore.saveDraft(content);
       closeModal();
-      renderPosts($('#panel'));
+      afterEdit();
       toast('已保存');
     };
+  }
+  // 编辑保存后刷新当前视图：PC 编辑模式重绘可视化页，否则回到后台内容列表
+  function afterEdit() {
+    if (pcEditMode) { renderPCEdit(); return; }
+    const active = document.querySelector('.admin-tabs .tab.active');
+    renderPanel(active ? active.dataset.t : 'posts');
   }
   function closeModal() { $('#modalMask').classList.remove('show'); }
 

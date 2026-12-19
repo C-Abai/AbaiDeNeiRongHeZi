@@ -1,0 +1,77 @@
+/* ============================================================
+   PC 可视化编辑模式 · 编辑态样式（仅后台 pc-edit-mode 下生效）
+   ============================================================ */
+body.pc-edit-mode { overflow: hidden; background: var(--bg); }
+body.pc-edit-mode .wallpaper { display: none !important; }
+/* 覆盖 style.css 的 .app（max-width/居中/纵向flex），恢复 pc.css 宽屏横排 */
+body.pc-edit-mode #app { max-width: none !important; width: 100% !important; margin: 0 !important; }
+body.pc-edit-mode .pce-app {
+  display: flex !important; flex-direction: row !important;
+  max-width: none !important; width: 100% !important; margin: 0 !important;
+  min-height: 0 !important; height: calc(100vh - 56px) !important; background: var(--bg) !important;
+}
+body.pc-edit-mode .pce-app .main { padding: 0 !important; background: var(--bg) !important; }
+
+/* 顶部工具条 */
+.pce-toolbar {
+  position: relative; z-index: 50; height: 56px; display: flex; align-items: center; gap: 10px;
+  padding: 0 20px; background: #0f172a; color: #e2e8f0; font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+}
+.pce-brand { font-size: 14px; font-weight: 600; letter-spacing: .2px; }
+.pce-brand em { font-style: normal; font-size: 11px; font-weight: 400; color: #7dd3a8; margin-left: 8px; }
+.pce-spacer { flex: 1; }
+.pce-status { font-size: 11px; color: #94a3b8; }
+.pce-toolbar .btn { font-size: 12px; padding: 7px 14px; border-radius: 8px; border: 1px solid #334155; background: transparent; color: #e2e8f0; cursor: pointer; }
+.pce-toolbar .btn.ghost:hover { background: #1e293b; }
+.pce-toolbar .btn:not(.ghost) { background: #059669; border-color: #059669; color: #fff; font-weight: 600; }
+.pce-toolbar .btn:not(.ghost):hover { background: #047857; }
+
+.pce-app { height: calc(100vh - 56px); }
+
+/* 可编辑文本：虚线框，悬停高亮 */
+.pce-text {
+  display: inline; border: 1px dashed rgba(7, 193, 96, .55); border-radius: 5px;
+  padding: 1px 5px; margin: 0 1px; cursor: text; transition: background .18s, border-color .18s;
+  white-space: normal;
+}
+.pce-text:hover { background: rgba(7, 193, 96, .12); border-color: #059669; }
+.pce-text.editing { background: #fff; color: #111; border: 2px solid #059669; outline: none; padding: 3px 6px; }
+.pce-text .pce-input {
+  width: min(420px, 60vw); min-height: 64px; border: 0; outline: none; resize: vertical;
+  font: inherit; line-height: 1.6; color: #111; background: #fff; border-radius: 4px; padding: 4px;
+}
+.hero .pce-text, .hero .pce-text:hover { color: #fff; border-color: rgba(255,255,255,.7); }
+.hero .pce-text.editing { color: #111; }
+
+/* 区块编辑提示条 / 添加按钮 */
+.pce-section-bar { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+.pce-hint { font-size: 11px; color: var(--text-3); opacity: .8; }
+.pce-add {
+  margin-left: auto; font-size: 12px; font-weight: 600; cursor: pointer; color: #fff;
+  background: linear-gradient(135deg, #059669, #07c160); border: 0; border-radius: 8px; padding: 7px 14px;
+  box-shadow: 0 4px 12px rgba(7,193,96,.25); transition: transform .2s, box-shadow .2s;
+}
+.pce-add:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(7,193,96,.35); }
+
+/* 分组 */
+.pce-group { margin-bottom: 18px; }
+.pce-group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.pce-group-head b { font-size: 13px; }
+.pce-empty { font-size: 12px; color: var(--text-3); padding: 16px; border: 1px dashed var(--line); border-radius: 10px; }
+
+/* 卡片：编辑操作按钮 */
+.pce-card, .pce-quick { outline: 1px dashed rgba(7,193,96,.35); }
+.pce-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.pce-btn {
+  font-size: 10.5px; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line-2, var(--line)); background: var(--panel-2, var(--panel)); color: var(--text-2);
+  transition: background .15s, color .15s;
+}
+.pce-btn:hover:not(:disabled) { background: #059669; color: #fff; border-color: #059669; }
+.pce-btn.danger:hover { background: #dc2626; border-color: #dc2626; }
+.pce-btn:disabled { opacity: .35; cursor: not-allowed; }
+.pce-quick-body { min-width: 0; flex: 1; }
+.pce-quick { align-items: flex-start; }
+.pce-quick .pce-actions { margin-top: 6px; }
+
+/* 后台暗调时不强制改色，沿用 pc.css 主题；弹窗保持 style.css 原样 */

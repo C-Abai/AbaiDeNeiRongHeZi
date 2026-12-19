@@ -234,6 +234,33 @@
     "pinDefaultOpen": {
       "article": true,
       "tech": true
+    },
+    "pcTexts": {
+      "heroWelcome": "欢迎回来",
+      "heroSlogan": "一站式内容工具箱",
+      "heroDesc": "把常用文章、工具与影视站点收进同一个入口。<br>手机 App 与电脑两端内容实时同步，按区域整理，想找什么点顶部导航直达。",
+      "statPosts": "篇内容",
+      "statLinks": "快捷站点",
+      "statPinned": "置顶",
+      "secPinned": "置顶精选",
+      "secPinnedDesc": "最重要的内容，先看这里",
+      "secQuick": "快捷站点",
+      "secQuickDesc": "按用途分组，一点即达",
+      "secLatest": "最新内容",
+      "secLatestDesc": "按发布时间与置顶排序",
+      "viewAll": "查看全部 →",
+      "anchorHome": "概览",
+      "anchorPinned": "置顶精选",
+      "anchorQuick": "快捷站点",
+      "anchorLatest": "最新内容",
+      "navHome": "首页",
+      "navArticle": "文章",
+      "navTech": "工具 / 影视",
+      "navFav": "我的收藏",
+      "navAbout": "关于本站",
+      "navBrowse": "浏览",
+      "brandSub": "PC · 宽屏版",
+      "searchPlaceholder": "搜索文章、工具、站点…"
     }
   },
   "posts": [

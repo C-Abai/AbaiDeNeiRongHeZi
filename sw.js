@@ -1,4 +1,4 @@
-const CACHE = 'contentbox-v130';
+const CACHE = 'contentbox-v131';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
@@ -8,6 +8,7 @@ const ASSETS = [
   // v125：PC 端独立页与配套资源，必须进白名单才能离线打开
   './pc.html?sharecode=' + SC,
   './css/pc.css?sharecode=' + SC,
+  './css/pc-edit.css?sharecode=' + SC,
   './js/pc.js?sharecode=' + SC,
   './css/style.css?sharecode=' + SC,
   './css/splash.css?sharecode=' + SC,
@@ -56,7 +57,7 @@ self.addEventListener('message', (event) => {
 
 // 判断是否为应用外壳资源（index/admin/preview/watch 页面、css、js、icon、manifest）
 function isShellUrl(url) {
-  return /\/(index\.html|pc\.html|admin\.html|preview\.html|watch\.html|css\/style\.css|css\/pc\.css|js\/store\.js|js\/notice\.js|js\/app\.js|js\/pc\.js|js\/admin\.js|icon\.svg|manifest\.webmanifest)(\?|$)/.test(url);
+  return /\/(index\.html|pc\.html|admin\.html|preview\.html|watch\.html|css\/style\.css|css\/pc\.css|css\/pc-edit\.css|js\/store\.js|js\/notice\.js|js\/app\.js|js\/pc\.js|js\/admin\.js|icon\.svg|manifest\.webmanifest)(\?|$)/.test(url);
 }
 
 // 网络优先：启动即同步最新；失败回退「当前版本」缓存（离线可用）

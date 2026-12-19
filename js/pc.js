@@ -10,6 +10,32 @@
   var FAV_KEY = 'cb_pc_favs';
   var MOBILE_KEY = 'cb_force_mobile';
 
+  // PC 界面文本：后台「PC 编辑模式」可改，写进 config.pcTexts；未配置时用这里的默认值
+  var TEXT_DEFAULTS = {
+    brandSub: 'PC · 宽屏版', navBrowse: '浏览',
+    navHome: '首页', navArticle: '文章', navTech: '工具 / 影视', navFav: '我的收藏', navAbout: '关于本站',
+    tipHome: '首页 · 概览', tipArticle: '文章', tipTech: '工具 / 影视', tipFav: '我的收藏', tipAbout: '关于本站',
+    heroWelcome: '欢迎回来', heroSlogan: '一站式内容工具箱',
+    heroDesc: '把常用文章、工具与影视站点收进同一个入口。<br>手机 App 与电脑两端内容实时同步，按区域整理，想找什么点顶部导航直达。',
+    statPosts: '篇内容', statLinks: '快捷站点', statPinned: '置顶',
+    anchorHome: '概览', anchorPinned: '置顶精选', anchorQuick: '快捷站点', anchorLatest: '最新内容',
+    secPinned: '置顶精选', secPinnedDesc: '最重要的内容，先看这里',
+    secQuick: '快捷站点', secQuickDesc: '按用途分组，一点即达',
+    secLatest: '最新内容', secLatestDesc: '按发布时间与置顶排序',
+    viewAll: '查看全部 →', searchPlaceholder: '搜索文章、工具、站点…',
+    tabAll: '全部', tabArticle: '文章', tabTech: '工具文章',
+    emptySearchQuick: '没有匹配的快捷站点', emptySearchPost: '没有找到匹配的文章',
+    emptyFav: '还没有收藏，点卡片右下角的星标试试 ✨', emptyDefault: '这里暂时没有内容',
+    crumbHome: '首页', crumbHomeSub: '概览', crumbArticle: '文章', crumbArticleSub: '全部文章',
+    crumbTech: '工具 / 影视', crumbTechSub: '快捷站点', crumbFav: '我的收藏', crumbFavSub: '收藏夹',
+    crumbAbout: '关于本站', crumbAboutSub: '信息'
+  };
+  function T(key) {
+    var cfg = (state.content && state.content.config) || {};
+    var t = cfg.pcTexts || {};
+    return (t[key] != null && t[key] !== '') ? t[key] : TEXT_DEFAULTS[key];
+  }
+
   var state = {
     view: 'home', search: '', qfilter: 'all',
     favs: loadFavs(), counted: false, anchorLock: 0,
@@ -78,9 +104,25 @@
     applyConfig();
   }
 
+  function setText(sel, val) { var el = $(sel); if (el && val != null) el.textContent = val; }
   function applyConfig() {
     var cfg = state.content.config || {};
     if (cfg.siteTitle) $('#brandName').textContent = cfg.siteTitle;
+    // PC 界面文本（后台可编辑）
+    setText('.brand-sub', T('brandSub'));
+    setText('.nav-label', T('navBrowse'));
+    setText('[data-view="home"] .nt', T('navHome')); setText('[data-view="article"] .nt', T('navArticle'));
+    setText('[data-view="tech"] .nt', T('navTech')); setText('[data-view="fav"] .nt', T('navFav'));
+    setText('[data-view="about"] .nt', T('navAbout'));
+    var tips = { home: 'tipHome', article: 'tipArticle', tech: 'tipTech', fav: 'tipFav', about: 'tipAbout' };
+    Object.keys(tips).forEach(function (v) { var el = $('[data-view="' + v + '"]'); if (el) el.setAttribute('data-tip', T(tips[v])); });
+    var anchors = { 'sec-hero': 'anchorHome', 'sec-pinned': 'anchorPinned', 'sec-quick': 'anchorQuick', 'sec-latest': 'anchorLatest' };
+    Object.keys(anchors).forEach(function (id) {
+      var el = $('[data-to="' + id + '"]'); if (!el) return;
+      var num = el.querySelector('.num');
+      el.innerHTML = (num ? num.outerHTML : '') + esc(T(anchors[id]));
+    });
+    var ph = $('#search'); if (ph) ph.placeholder = T('searchPlaceholder');
     // 左上角品牌图标与作者头像统一走后台配置（站点图标 / 引导页图标 / 作者头像），不再显示内置灯泡
     var icon = siteIcon();
     if (icon) {
@@ -243,10 +285,10 @@
     var heroArt = ico ? '<div class="hero-art" style="background-image:url(\'' + esc(ico) + '\')"></div>' : '';
     return '<section class="hero anchor-target" id="sec-hero">' + heroArt + '<div class="hero-shine"></div><div class="orb o1"></div><div class="orb o2"></div>'
       + '<div class="hero-inner"><div class="hero-icon">' + (ico ? '<img src="' + esc(ico) + '" alt="">' : '<svg viewBox="0 0 24 24"><path d="M12 2C7 2 3 6 3 11c0 3.5 2 6.5 5 8.5V22h8v-2.5c3-2 5-5 5-8.5 0-5-4-9-9-9z"/></svg>') + '</div>'
-      + '<div><h1>欢迎回来' + (who ? '，' + esc(who) : '') + ' 👋</h1><p><b class="hero-slogan">一站式内容工具箱</b> · ' + esc(title) + '，把常用文章、工具与影视站点收进同一个入口。<br>手机 App 与电脑两端内容实时同步，按区域整理，想找什么点顶部导航直达。</p></div>'
-      + '<div class="hero-stats"><div class="stat"><b data-n="' + state.posts.length + '">' + state.posts.length + '</b><span>篇内容</span></div>'
-      + '<div class="stat"><b data-n="' + state.links.length + '">' + state.links.length + '</b><span>快捷站点</span></div>'
-      + '<div class="stat"><b data-n="' + pinnedN + '">' + pinnedN + '</b><span>置顶</span></div></div></div></section>';
+      + '<div><h1>' + esc(T('heroWelcome')) + (who ? '，' + esc(who) : '') + ' 👋</h1><p><b class="hero-slogan">' + esc(T('heroSlogan')) + '</b> · ' + esc(title) + '，' + T('heroDesc') + '</p></div>'
+      + '<div class="hero-stats"><div class="stat"><b data-n="' + state.posts.length + '">' + state.posts.length + '</b><span>' + esc(T('statPosts')) + '</span></div>'
+      + '<div class="stat"><b data-n="' + state.links.length + '">' + state.links.length + '</b><span>' + esc(T('statLinks')) + '</span></div>'
+      + '<div class="stat"><b data-n="' + pinnedN + '">' + pinnedN + '</b><span>' + esc(T('statPinned')) + '</span></div></div></div></section>';
   }
   function sectionHead(ico, title, desc, more) {
     return '<div class="sec-head"><span class="sec-ico">' + ico + '</span><h2>' + title + '</h2><span class="desc">' + desc + '</span><span class="line"></span>' + (more || '') + '</div>';
@@ -265,7 +307,7 @@
       ? escNl(cfg.installText)
       : '手机浏览器打开本页，点上方按钮即可安装到主屏；若已配置 APK 链接，可直接下载安装包，离线也能用。';
     var apkUrl = cfg.apkUrl || '';
-    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v130 / 内容：v130';
+    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v131 / 内容：v131';
     var devOn = false;
     try { devOn = sessionStorage.getItem('cb_pc_dev') === '1'; } catch (e) {}
     var html = '<div class="about-page">';
@@ -346,10 +388,13 @@
     document.head.appendChild(s);
   }
 
-  var viewNames = {
-    home: ['首页', '概览'], article: ['文章', '全部文章'], tech: ['工具 / 影视', '快捷站点'],
-    fav: ['我的收藏', '收藏夹'], about: ['关于本站', '信息']
-  };
+  function viewNames() {
+    return {
+      home: [T('crumbHome'), T('crumbHomeSub')], article: [T('crumbArticle'), T('crumbArticleSub')],
+      tech: [T('crumbTech'), T('crumbTechSub')], fav: [T('crumbFav'), T('crumbFavSub')],
+      about: [T('crumbAbout'), T('crumbAboutSub')]
+    };
+  }
 
   // 快捷站点区块：首页与「工具 / 影视」栏共用，全部站点按后台分组展示
   function quickSitesHTML(anchorId, title) {
@@ -363,12 +408,12 @@
         + '<div class="quick-grid">' + g.items.map(quickHTML).join('') + '</div></div>';
     });
     return '<section class="sec anchor-target" id="' + anchorId + '">'
-      + sectionHead('⚡', title, '共 ' + state.links.length + ' 个站点 · 按用途分组，一点即达', qfilterBar) + qhtml + '</section>';
+      + sectionHead('⚡', title, '共 ' + state.links.length + ' 个站点 · ' + esc(T('secQuickDesc')), qfilterBar) + qhtml + '</section>';
   }
 
   function render() {
-    var vn = viewNames[state.view] || viewNames.home;
-    $('#crumb').innerHTML = vn[0] + ' <span>/ ' + vn[1] + '</span>';
+    var vn = viewNames()[state.view] || viewNames().home;
+    $('#crumb').innerHTML = esc(vn[0]) + ' <span>/ ' + esc(vn[1]) + '</span>';
     var ps = filteredPosts();
     var html = '';
     var isHome = state.view === 'home' && !state.search;
@@ -378,14 +423,14 @@
       html += adHTML('banner', 'ad-banner');
       var pinned = state.posts.filter(function (p) { return p.pinned; });
       html += '<section class="sec anchor-target" id="sec-pinned">'
-        + sectionHead('📌', '置顶精选', '最重要的内容，先看这里', '<span class="sec-more" data-goto="sec-latest">查看全部 →</span>')
+        + sectionHead('📌', esc(T('secPinned')), esc(T('secPinnedDesc')), '<span class="sec-more" data-goto="sec-latest">' + esc(T('viewAll')) + '</span>')
         + '<div class="featured">' + pinned.map(featuredHTML).join('') + '</div></section>';
-      html += quickSitesHTML('sec-quick', '快捷站点');
+      html += quickSitesHTML('sec-quick', esc(T('secQuick')));
     }
 
     // 工具 / 影视：只展示全部快捷站点，不再出现黑科技文章
     if (state.view === 'tech' && !state.search) {
-      var techHtml = '<div style="margin-top:18px">' + heroHTML() + '</div>' + quickSitesHTML('sec-quick', '全部快捷站点');
+      var techHtml = '<div style="margin-top:18px">' + heroHTML() + '</div>' + quickSitesHTML('sec-quick', esc(T('statLinks')));
       contentEl.innerHTML = techHtml;
       $('#anchorbar').classList.add('hidden');
       bindTabs(); countUp(); return;
@@ -403,16 +448,16 @@
       html += '<section class="sec" id="sec-search-quick" style="margin-top:20px">'
         + sectionHead('⚡', '相关快捷站点', ml.length ? '找到 ' + ml.length + ' 个站点' : '关键词「' + esc(state.search) + '」')
         + (ml.length ? '<div class="quick-grid">' + ml.map(function (l) { return quickHTML(l, 0); }).join('') + '</div>'
-          : '<div class="empty" style="padding:22px">没有匹配的快捷站点</div>')
+          : '<div class="empty" style="padding:22px">' + esc(T('emptySearchQuick')) + '</div>')
         + '</section>';
     }
-    var listTitle = state.search ? '文章 / 工具文章' : state.view === 'article' ? '全部文章' : state.view === 'tech' ? '工具与影视内容' : state.view === 'fav' ? '我收藏的内容' : '最新内容';
-    var listDesc = state.search ? '关键词「' + esc(state.search) + '」· 共 ' + (ps.length + ml.length) + ' 项结果' : state.view === 'fav' ? '点卡片右下角星标收藏' : '按发布时间与置顶排序';
-    var tabs = '<div class="tabs" id="tabs"><span class="tab active" data-f="all">全部</span><span class="tab" data-f="article">文章</span><span class="tab" data-f="tech">工具文章</span></div>';
+    var listTitle = state.search ? (esc(T('crumbArticle')) + ' / ' + esc(T('tabTech'))) : state.view === 'article' ? esc(T('crumbArticleSub')) : state.view === 'tech' ? '工具与影视内容' : state.view === 'fav' ? '我收藏的内容' : esc(T('secLatest'));
+    var listDesc = state.search ? '关键词「' + esc(state.search) + '」· 共 ' + (ps.length + ml.length) + ' 项结果' : state.view === 'fav' ? '点卡片右下角星标收藏' : esc(T('secLatestDesc'));
+    var tabs = '<div class="tabs" id="tabs"><span class="tab active" data-f="all">' + esc(T('tabAll')) + '</span><span class="tab" data-f="article">' + esc(T('tabArticle')) + '</span><span class="tab" data-f="tech">' + esc(T('tabTech')) + '</span></div>';
     html += '<section class="sec anchor-target" id="sec-latest" style="margin-top:' + (isHome ? 26 : 20) + 'px">'
       + sectionHead('🗂', listTitle, listDesc, tabs)
       + (ps.length ? '<div class="cards">' + ps.map(cardHTML).join('') + '</div>'
-        : '<div class="empty">' + (state.search ? '没有找到匹配的文章' : state.view === 'fav' ? '还没有收藏，点卡片右下角的星标试试 ✨' : '这里暂时没有内容') + '</div>')
+        : '<div class="empty">' + (state.search ? esc(T('emptySearchPost')) : state.view === 'fav' ? esc(T('emptyFav')) : esc(T('emptyDefault'))) + '</div>')
       + '</section>';
     if (isHome) html += adHTML('inline', 'ad-inline');
 
