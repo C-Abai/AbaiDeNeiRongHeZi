@@ -102,6 +102,8 @@
     state.links = links;
 
     applyConfig();
+    // 内容已接管：广告位文案/角标此时已按配置更新，再放行显示，避免静态占位内容先闪一帧
+    document.body.classList.add('ready');
   }
 
   function setText(sel, val) { var el = $(sel); if (el && val != null) el.textContent = val; }

@@ -439,8 +439,10 @@
     // pc.css 的主题走 html[data-theme]，后台暗调走 body.admin-dark；
     // 不在这里同步，会出现「后台暗调 + PC 浅色变量」的半黑半白串色。
     document.documentElement.setAttribute('data-theme', (getAdminDim() || document.body.classList.contains('admin-dark')) ? 'dark' : 'light');
-    document.body.classList.add('pc-edit-mode');
+    // 样式表已在页面加载时预取（disabled），这里同步启用后再改 class / 渲染：
+    // 同一个 JS 任务里完成，浏览器不会在中间画一帧「手机后台样式 + PC 结构」的错位画面。
     loadPcCss();
+    document.body.classList.add('pc-edit-mode');
     renderPCEdit();
   }
   function exitPCEdit() {
@@ -454,21 +456,29 @@
     closeModal();
     renderShell();
   }
-  function unloadPcCss() {
+  function setPcCssEnabled(on) {
     ['pcCssForEdit', 'pcEditCss'].forEach(function (id) {
       const el = document.getElementById(id);
-      if (el && el.parentNode) el.parentNode.removeChild(el);
+      if (el) el.disabled = !on;
+    });
+  }
+  function unloadPcCss() {
+    setPcCssEnabled(false);
+    // 兼容旧版本动态注入的残留节点（静态预取标签永远保留在 head）
+    document.querySelectorAll('link[data-pce-dynamic="1"]').forEach(function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
     });
   }
   function loadPcCss() {
-    if (document.getElementById('pcCssForEdit')) return;
+    if (document.getElementById('pcCssForEdit')) { setPcCssEnabled(true); return; }
+    // 兜底：极端情况下静态标签缺失（例如旧缓存 HTML），仍走动态注入
     const l = document.createElement('link');
-    l.id = 'pcCssForEdit'; l.rel = 'stylesheet';
+    l.id = 'pcCssForEdit'; l.rel = 'stylesheet'; l.dataset.pceDynamic = '1';
     l.href = 'css/pc.css?sharecode=LXZ6WX2ERL&pv=' + Date.now();
     document.head.appendChild(l);
     if (!document.getElementById('pcEditCss')) {
       const l2 = document.createElement('link');
-      l2.id = 'pcEditCss'; l2.rel = 'stylesheet';
+      l2.id = 'pcEditCss'; l2.rel = 'stylesheet'; l2.dataset.pceDynamic = '1';
       l2.href = 'css/pc-edit.css?sharecode=LXZ6WX2ERL&pv=' + Date.now();
       document.head.appendChild(l2);
     }
@@ -493,6 +503,10 @@
       + '<span class="pce-brand">🖥 PC 编辑模式 <em>所见即所得</em></span>'
       + '<span class="pce-spacer"></span>'
       + '<span class="pce-status" id="pceStatus">改动自动存本机草稿</span>'
+      + '<span class="pce-adbar"><b>📢 广告位</b>'
+      + '<button class="btn ghost" data-pce-ad-open="side">侧栏小位</button>'
+      + '<button class="btn ghost" data-pce-ad-open="banner">顶部横条</button>'
+      + '<button class="btn ghost" data-pce-ad-open="inline">底部内嵌</button></span>'
       + '<button class="btn ghost" id="pceExit">返回后台</button>'
       + '<button class="btn ghost" id="pceExport">导出 content.json</button>'
       + '<button class="btn" id="pcePublish">🚀 发布上线</button>'
@@ -662,6 +676,19 @@
     // 广告位（仅 PC）：点击虚线框弹窗编辑
     app.querySelectorAll('[data-pce-ad]').forEach(function (el) {
       el.onclick = function () { openAdEditor(el.dataset.pceAd); };
+    });
+    // 工具栏常驻入口：无论滚到哪里、窗口多窄，三个广告位都能直接点到
+    app.querySelectorAll('[data-pce-ad-open]').forEach(function (b) {
+      b.onclick = function () {
+        const key = b.dataset.pceAdOpen;
+        const el = app.querySelector('[data-pce-ad="' + key + '"]');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('pce-flash');
+          setTimeout(function () { el.classList.remove('pce-flash'); }, 1400);
+        }
+        openAdEditor(key);
+      };
     });
 
     // 添加按钮

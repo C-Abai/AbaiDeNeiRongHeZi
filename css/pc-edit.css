@@ -41,6 +41,15 @@ body.pc-edit-mode .pce-app .main { padding: 0 !important; background: var(--bg) 
 .pce-toolbar .btn.ghost:hover { background: #1e293b; }
 .pce-toolbar .btn:not(.ghost) { background: #059669; border-color: #059669; color: #fff; font-weight: 600; }
 .pce-toolbar .btn:not(.ghost):hover { background: #047857; }
+/* 广告位常驻入口：三个位置一眼可见，不必滚动找虚线框 */
+.pce-adbar { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px dashed rgba(7,193,96,.45); border-radius: 9px; }
+.pce-adbar b { font-size: 11px; color: #7dd3a8; white-space: nowrap; }
+.pce-adbar .btn { font-size: 11px; padding: 5px 9px; white-space: nowrap; }
+.pce-flash { animation: pceAdFlash 1.4s ease-out; }
+@keyframes pceAdFlash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(7,193,96,0); }
+  20%, 65% { box-shadow: 0 0 0 4px rgba(7,193,96,.45); background-color: rgba(7,193,96,.14); }
+}
 
 .pce-app { height: calc(100vh - 56px); }
 

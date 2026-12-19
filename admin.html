@@ -7,6 +7,11 @@
   <link rel="manifest" href="manifest.webmanifest?sharecode=LXZ6WX2ERL" />
   <link rel="icon" href="icon.svg?sharecode=LXZ6WX2ERL" type="image/svg+xml" />
   <link rel="stylesheet" href="css/style.css?sharecode=LXZ6WX2ERL&pv=1" />
+  <!-- PC 编辑模式的样式在页面加载时预取到内存缓存，默认 disabled；进入时同步启用，避免动态注入导致的一帧错位 -->
+  <link rel="preload" as="style" href="css/pc.css?sharecode=LXZ6WX2ERL&pv=v134" />
+  <link rel="preload" as="style" href="css/pc-edit.css?sharecode=LXZ6WX2ERL&pv=v134" />
+  <link id="pcCssForEdit" rel="stylesheet" href="css/pc.css?sharecode=LXZ6WX2ERL&pv=v134" disabled />
+  <link id="pcEditCss" rel="stylesheet" href="css/pc-edit.css?sharecode=LXZ6WX2ERL&pv=v134" disabled />
 </head>
 <body>
   <div class="wallpaper" id="wallpaper"></div>
@@ -19,6 +24,6 @@
   <script src="js/store.js?sharecode=LXZ6WX2ERL&pv=1"></script>
   <script src="js/notice.js?sharecode=LXZ6WX2ERL&pv=1"></script>
   <script src="js/tools.js?sharecode=LXZ6WX2ERL&pv=1"></script>
-  <script src="js/admin.js?sharecode=LXZ6WX2ERL&pv=133"></script>
+  <script src="js/admin.js?sharecode=LXZ6WX2ERL&pv=v134"></script>
 </body>
 </html>
