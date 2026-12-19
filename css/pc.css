@@ -33,7 +33,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh
 
 /* ambient：克制的两团光晕 */
 .ambient{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
-.blob{position:absolute;border-radius:50%;filter:blur(100px);opacity:.28;animation:drift 20s ease-in-out infinite}
+/* 静态背景光晕：去掉持续位移动画，避免整屏模糊层反复重绘拖累滚动 */
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.24;will-change:auto}
 .blob.a{width:400px;height:400px;background:var(--brand);top:-130px;left:22%}
 .blob.b{width:340px;height:340px;background:var(--accent);bottom:-120px;right:8%;animation-delay:-7s;opacity:.18}
 html[data-theme="dark"] .blob{opacity:.13}
@@ -148,18 +149,16 @@ html[data-theme="dark"] .anchor.active{color:#4ade9f}
 .anchor-target{scroll-margin-top:60px}
 
 /* ---------- hero ---------- */
-.hero{position:relative;border-radius:20px;padding:24px 28px;color:#fff;margin:18px 0 4px;overflow:hidden;background:linear-gradient(120deg,#059669 0%,#07c160 32%,#00b894 64%,#0891b2 100%);background-size:250% 250%;animation:heroFlow 13s ease infinite;box-shadow:0 10px 30px rgba(7,150,110,.2)}
+.hero{position:relative;border-radius:20px;padding:24px 28px;color:#fff;margin:18px 0 4px;overflow:hidden;background:linear-gradient(120deg,#059669 0%,#07c160 32%,#00b894 64%,#0891b2 100%);box-shadow:0 10px 30px rgba(7,150,110,.2)}
 @keyframes heroFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 /* 顶部横幅：以站点图标做柔化背景装饰，呼应品牌又不抢文字 */
-.hero-art{position:absolute;right:-46px;top:-84px;width:330px;height:330px;border-radius:50%;background-size:cover;background-position:center;opacity:.26;filter:blur(1px) saturate(1.15);-webkit-mask-image:radial-gradient(circle,#000 45%,transparent 72%);mask-image:radial-gradient(circle,#000 45%,transparent 72%);pointer-events:none;animation:heroArtFloat 14s ease-in-out infinite;z-index:1}
+.hero-art{position:absolute;right:-46px;top:-84px;width:330px;height:330px;border-radius:50%;background-size:cover;background-position:center;opacity:.24;filter:saturate(1.15);-webkit-mask-image:radial-gradient(circle,#000 45%,transparent 72%);mask-image:radial-gradient(circle,#000 45%,transparent 72%);pointer-events:none;z-index:1}
 @keyframes heroArtFloat{0%,100%{transform:translateY(0) rotate(-4deg) scale(1)}50%{transform:translateY(-18px) rotate(4deg) scale(1.06)}}
 .hero-slogan{font-weight:700;letter-spacing:.4px;color:#fff}
 .hero .orb{position:absolute;border-radius:50%;background:rgba(255,255,255,.16);filter:blur(2px)}
-.hero .orb.o1{width:150px;height:150px;top:-60px;right:120px;animation:floatY 7s ease-in-out infinite}
-.hero .orb.o2{width:90px;height:90px;bottom:-35px;right:40%;animation:floatY 9s ease-in-out infinite reverse}
-@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
-.hero-shine{position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-20deg);animation:shine 6s ease-in-out infinite}
-@keyframes shine{0%,60%{left:-100%}100%{left:150%}}
+.hero .orb.o1{width:150px;height:150px;top:-60px;right:120px}
+.hero .orb.o2{width:90px;height:90px;bottom:-35px;right:40%}
+.hero-shine{position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-20deg)}
 .hero-inner{display:flex;align-items:center;gap:17px;position:relative;z-index:2}
 .hero-icon{width:52px;height:52px;border-radius:15px;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;flex:none;border:1px solid rgba(255,255,255,.28);animation:iconFloat 5s ease-in-out infinite;overflow:hidden}
 @keyframes iconFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-5deg)}}
@@ -212,7 +211,7 @@ html[data-theme="dark"] .ad-inline .ad-cta{color:#4ade9f}
 
 /* ---------- pinned featured ---------- */
 .featured{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:12px}
-.feat{position:relative;border-radius:var(--radius);padding:15px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;overflow:hidden;display:flex;gap:12px;transition:transform .45s var(--spring),box-shadow .4s,border-color .3s;animation:riseIn .6s var(--ease) both}
+.feat{position:relative;border-radius:var(--radius);padding:15px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;overflow:hidden;display:flex;gap:12px;transition:transform .35s var(--spring),box-shadow .3s,border-color .3s;animation:riseIn .45s var(--ease) both;will-change:transform}
 .feat::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(7,193,96,.1),transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none}
 .feat:hover{transform:translateY(-7px) scale(1.015);box-shadow:var(--shadow-hover);border-color:rgba(7,193,96,.4)}
 .feat:hover::before{opacity:1}
@@ -223,7 +222,9 @@ html[data-theme="dark"] .ad-inline .ad-cta{color:#4ade9f}
 .feat-title{font-size:12px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px}
 .feat-sum{font-size:10px;color:var(--text-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .feat-tag{display:inline-block;margin-top:8px;font-size:9px;color:var(--brand-3);background:rgba(7,193,96,.12);padding:3px 8px;border-radius:12px}
-.pin-mini{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2));box-shadow:0 2px 8px rgba(7,193,96,.4);z-index:3}
+/* 置顶角标：改为标题行内小胶囊，不再压在封面图标上 */
+.pin-mini{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:9px;margin-right:4px;vertical-align:1px;background:linear-gradient(135deg,var(--brand),var(--brand-2));box-shadow:0 1px 4px rgba(7,193,96,.3);flex:none}
+.feat-pin{display:inline-block;margin-top:8px;margin-right:6px;font-size:9px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2));padding:3px 8px;border-radius:12px}
 
 /* ---------- quick groups ---------- */
 .qgroup{margin-bottom:16px;animation:riseIn .55s var(--ease) both}
@@ -234,7 +235,7 @@ html[data-theme="dark"] .ad-inline .ad-cta{color:#4ade9f}
 .qgroup-head .g-desc{font-size:10px;color:var(--text-3)}
 .qgroup-head .g-line{flex:1;height:1px;background:var(--line-2)}
 .quick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(162px,1fr));gap:10px}
-.quick{display:flex;align-items:center;gap:10px;padding:11px;border-radius:var(--radius-s);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);cursor:pointer;transition:transform .45s var(--spring),box-shadow .4s,border-color .3s;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.quick{display:flex;align-items:center;gap:10px;padding:11px;border-radius:var(--radius-s);background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:transform .35s var(--spring),box-shadow .3s,border-color .3s;box-shadow:var(--shadow);position:relative;overflow:hidden;will-change:transform}
 .quick::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(7,193,96,.09),transparent);opacity:0;transition:opacity .3s}
 .quick:hover{transform:translateY(-6px) scale(1.02);box-shadow:var(--shadow-hover);border-color:rgba(7,193,96,.4)}
 .quick:hover::before{opacity:1}
@@ -246,7 +247,7 @@ html[data-theme="dark"] .ad-inline .ad-cta{color:#4ade9f}
 
 /* ---------- cards ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:15px}
-.card{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:transform .45s var(--spring),box-shadow .4s,border-color .3s;box-shadow:var(--shadow);display:flex;flex-direction:column;position:relative;animation:riseIn .6s var(--ease) both}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:transform .35s var(--spring),box-shadow .3s,border-color .3s;box-shadow:var(--shadow);display:flex;flex-direction:column;position:relative;animation:riseIn .45s var(--ease) both;will-change:transform}
 .card::after{content:"";position:absolute;inset:0;border-radius:var(--radius);pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(7,193,96,.12),transparent 60%)}
 .card:hover{transform:translateY(-9px) scale(1.012);box-shadow:var(--shadow-hover);border-color:rgba(7,193,96,.35)}
 .card:hover::after{opacity:1}
@@ -260,7 +261,7 @@ html[data-theme="dark"] .ad-inline .ad-cta{color:#4ade9f}
 .card:hover .card-cover .placeholder{transform:scale(1.18) rotate(-7deg)}
 .pin-tag{position:absolute;top:10px;left:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;font-size:9.5px;font-weight:700;padding:4px 9px;border-radius:20px;display:flex;align-items:center;gap:4px;z-index:2;box-shadow:0 3px 10px rgba(7,193,96,.35)}
 .pin-tag svg{width:11px;height:11px;fill:#fff}
-.cat-tag{position:absolute;top:10px;right:10px;background:rgba(15,20,30,.55);color:#fff;font-size:9px;padding:4px 9px;border-radius:20px;backdrop-filter:blur(6px);z-index:2}
+.cat-tag{position:absolute;top:10px;right:10px;background:rgba(15,20,30,.72);color:#fff;font-size:9px;padding:4px 9px;border-radius:20px;z-index:2}
 .card-body{padding:14px 15px 15px;flex:1;display:flex;flex-direction:column;position:relative}
 .card-title{font-size:13px;font-weight:700;line-height:1.45;margin-bottom:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .3s}
 .card:hover .card-title{color:var(--brand-3)}
@@ -277,6 +278,29 @@ html[data-theme="dark"] .card:hover .card-title{color:#4ade9f}
 .empty{text-align:center;padding:60px 20px;color:var(--text-3);font-size:12px;grid-column:1/-1}
 .flash{animation:flash .9s var(--ease)}
 @keyframes flash{0%{box-shadow:0 0 0 0 rgba(7,193,96,.4)}60%{box-shadow:0 0 0 10px rgba(7,193,96,0)}100%{box-shadow:0 0 0 0 rgba(7,193,96,0)}}
+
+/* ---------- 关于本站（与手机端关于页同源） ---------- */
+.about-page{max-width:900px;margin:0 auto}
+.about-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-top:16px;box-shadow:var(--shadow)}
+.about-card h3{font-size:14px;font-weight:700;margin-bottom:12px}
+.about-text{font-size:12.5px;color:var(--text-2);line-height:2;word-break:break-word}
+.about-author-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:13px 18px;border:1px solid var(--line);border-radius:var(--radius-s);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;transition:border-color .25s,transform .25s var(--spring)}
+.about-author-btn:hover{border-color:rgba(7,193,96,.4);transform:translateY(-2px)}
+.about-author-btn span{font-size:11px;color:var(--text-3);font-weight:400}
+.about-author-name{font-size:15px;font-weight:700;margin-bottom:8px}
+.about-admin{display:inline-block;margin-top:12px;font-size:11px;color:var(--brand-3);text-decoration:none;border:1px solid rgba(7,193,96,.35);padding:5px 12px;border-radius:8px}
+html[data-theme="dark"] .about-admin{color:#4ade9f}
+.install-mini{border:1px solid var(--line);border-radius:var(--radius-s);padding:16px;background:var(--panel-2)}
+.install-top{display:flex;align-items:center;gap:12px}
+.install-icon{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,rgba(7,193,96,.16),rgba(124,92,255,.14));display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.install-name{font-size:13px;font-weight:700}
+.install-sub{font-size:11px;color:var(--text-2);margin-top:3px;line-height:1.6}
+.install-actions{margin-top:14px}
+.about-qr{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.about-qr .qr{width:92px;height:92px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+.about-qr .qr img{width:100%;height:100%;object-fit:contain}
+.about-qr p{font-size:10.5px;color:var(--text-3);line-height:1.6}
+.about-version{text-align:center;font-size:10px;color:var(--text-3);margin:20px 0 6px;font-variant-numeric:tabular-nums}
 
 /* ---------- 首次加载骨架 ---------- */
 .skeleton{display:flex;gap:15px;flex-wrap:wrap;margin-top:20px}

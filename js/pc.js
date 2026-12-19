@@ -167,6 +167,15 @@
     }
     return '<div class="' + (ph === 'feat' ? 'ph' : 'placeholder') + '">📄</div>';
   }
+  function matchedLinks() {
+    if (!state.search) return [];
+    var q = state.search.toLowerCase();
+    var groupName = {};
+    state.groups.forEach(function (g) { groupName[g.key] = g.name; });
+    return state.links.filter(function (l) {
+      return ((l.title || l.name || '') + ' ' + (l.description || l.desc || '') + ' ' + (l.url || '') + ' ' + (groupName[l.groupId] || '')).toLowerCase().indexOf(q) >= 0;
+    });
+  }
   function filteredPosts() {
     var arr = state.posts.slice();
     // 工具/影视栏目只展示快捷站点，不再显示文章；tech 文章归入文章栏，标记「工具文章」
@@ -176,17 +185,18 @@
     if (state.search) {
       var q = state.search.toLowerCase();
       arr = arr.filter(function (p) {
-        return ((p.title || '') + (p.summary || '') + (p.content || '') + (p.contentHtml || '')).toLowerCase().indexOf(q) >= 0;
+        return ((p.title || '') + (p.summary || '') + (p.content || '') + (p.contentHtml || '') + catName(p.category) + (p.link ? ' ' + p.link : '')).toLowerCase().indexOf(q) >= 0;
       });
     }
     return arr;
   }
   function featuredHTML(p, i) {
+    // 置顶角标移到标题行内（不再压在封面图标上）
     return '<article class="feat" style="animation-delay:' + (i * .06) + 's" onclick="openDetail(\'' + esc(p.id) + '\')">'
-      + '<div class="feat-cover">' + coverHTML(p, 'feat') + '<span class="pin-mini">📌</span></div>'
+      + '<div class="feat-cover">' + coverHTML(p, 'feat') + '</div>'
       + '<div class="feat-body"><div class="feat-title">' + esc(p.title) + '</div>'
       + '<div class="feat-sum">' + esc(p.summary || p.content || '点击查看详细内容') + '</div>'
-      + '<span class="feat-tag">' + catName(p.category) + '</span></div></article>';
+      + '<span class="feat-pin">📌 置顶</span><span class="feat-tag">' + catName(p.category) + '</span></div></article>';
   }
   function cardHTML(p, i) {
     var fav = state.favs.has(p.id);
@@ -242,6 +252,69 @@
     return '<div class="sec-head"><span class="sec-ico">' + ico + '</span><h2>' + title + '</h2><span class="desc">' + desc + '</span><span class="line"></span>' + (more || '') + '</div>';
   }
 
+  /* ---------------- 关于本站：与手机端关于页同源内容 ---------------- */
+  function escNl(s) { return esc(s).replace(/\n/g, '<br>'); }
+  function aboutHTML() {
+    var cfg = state.content.config || {};
+    var au = cfg.author || {};
+    var ico = siteIcon();
+    var aboutAppText = cfg.aboutApp
+      ? escNl(cfg.aboutApp)
+      : '这是一个可安装到手机的 PWA 内容 App。联网更新内容并重新打开即可同步，无需云端账号。';
+    var installText = cfg.installText
+      ? escNl(cfg.installText)
+      : '手机浏览器打开本页，点上方按钮即可安装到主屏；若已配置 APK 链接，可直接下载安装包，离线也能用。';
+    var apkUrl = cfg.apkUrl || '';
+    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v126 / 内容：v126';
+    var html = '<div class="about-page">';
+    html += '<section class="hero" style="margin-top:18px"><div class="hero-shine"></div><div class="orb o1"></div>'
+      + '<div class="hero-inner"><div class="hero-icon">' + (ico ? '<img src="' + esc(ico) + '" alt="">' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>') + '</div>'
+      + '<div><h1>关于内容盒子</h1><p>作者：' + esc(au.name || '酷白.Abai') + ' · ' + esc(ver) + ' · 电脑版</p></div></div></section>';
+    html += '<section class="about-card"><h3>📱 关于本应用</h3><div class="about-text">' + aboutAppText + '</div></section>';
+    html += '<button class="about-author-btn" id="aboutAuthorBtn">作者：' + esc(au.name || '酷白.Abai') + ' <span>展开 ▾</span></button>'
+      + '<div class="about-card about-author" id="aboutAuthorPanel" style="display:none">'
+      + '<div class="about-author-name">' + esc(au.name || '作者') + '</div>'
+      + '<div class="about-text">' + escNl(au.intro || '') + '</div>'
+      + '<a class="about-admin" href="admin.html?key=nebadmin2026" onclick="event.stopPropagation()">Hi · 后台管理</a></div>';
+    html += '<section class="about-card"><h3>📲 安装 APP</h3>'
+      + '<div class="install-mini"><div class="install-top"><div class="install-icon">📱</div>'
+      + '<div class="install-head"><div class="install-name">安装到手机</div><div class="install-sub">' + installText + '</div></div></div>'
+      + '<div class="install-actions"><button class="drawer-open" id="aboutInstallBtn">📲 一键安装 / 下载 APK</button></div>'
+      + '<div class="about-qr"><div class="qr" id="pcAboutQr"></div><p>手机扫码在浏览器打开下载页</p></div></div></section>';
+    html += '<div class="about-version">' + esc(ver) + '</div></div>';
+    return html;
+  }
+  function renderAboutQr() {
+    var btn = $('#aboutAuthorBtn');
+    if (btn) btn.onclick = function () {
+      var p = $('#aboutAuthorPanel'); var sp = btn.querySelector('span');
+      var open = p.style.display === 'none';
+      p.style.display = open ? 'block' : 'none';
+      sp.textContent = open ? '收起 ▴' : '展开 ▾';
+    };
+    var ib = $('#aboutInstallBtn');
+    if (ib) ib.onclick = function () {
+      var apkUrl = (state.content.config || {}).apkUrl || '';
+      if (apkUrl) window.open(apkUrl, '_blank', 'noopener');
+      else toast('后台未配置 APK 链接');
+    };
+    var qrUrl = 'https://abai-6.app.workbuddy.host/?sharecode=LXZ6WX2ERL&to=install';
+    function drawQr() {
+      var qe = $('#pcAboutQr');
+      if (!qe || !window.qrcode) return;
+      try {
+        var qr = window.qrcode(0, 'M');
+        qr.addData(qrUrl); qr.make();
+        qe.innerHTML = '<img src="' + qr.createDataURL(4, 2) + '" alt="安装二维码">';
+      } catch (e) {}
+    }
+    if (window.qrcode) { drawQr(); return; }
+    var s = document.createElement('script');
+    s.src = 'js/qrcode.js' + SC;
+    s.onload = drawQr;
+    document.head.appendChild(s);
+  }
+
   var viewNames = {
     home: ['首页', '概览'], article: ['文章', '全部文章'], tech: ['工具 / 影视', '快捷站点'],
     fav: ['我的收藏', '收藏夹'], about: ['关于本站', '信息']
@@ -288,41 +361,51 @@
     }
 
     if (state.view === 'about') {
-      var cfg = state.content.config || {};
-      var au = cfg.author || {};
-      var aboutIcon = siteIcon();
-      html += '<div class="hero" style="margin-top:18px"><div class="hero-shine"></div><div class="orb o1"></div>'
-        + '<div class="hero-inner"><div class="hero-icon">' + (aboutIcon ? '<img src="' + esc(aboutIcon) + '" alt="">' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>') + '</div>'
-        + '<div><h1>关于内容盒子</h1><p>作者：' + esc(au.name || '酷白.Abai') + ' · 版本 3.0 · 电脑版</p></div></div></div>'
-        + '<div class="card" style="cursor:default;padding:26px;display:block;margin-top:20px"><h2 style="font-size:16px;margin-bottom:14px">这是一个可安装到手机的内容 App</h2>'
-        + '<div style="font-size:12.5px;color:var(--text-2);line-height:2.1">用电脑打开时，你会看到这套为宽屏设计的精简界面；<br>用手机或 APK 打开时，则是熟悉的移动版界面。<br><br>'
-        + '两者共用同一份内容与后台，链接也完全一样——只是"看人下菜碟"。<br>在左侧栏点「切换到移动版视图」可临时查看手机版。</div>'
-        + '<button class="drawer-open" onclick="event.stopPropagation();location.href=\'index.html' + SC + '\'">打开移动版 →</button></div>';
-      contentEl.innerHTML = html;
+      contentEl.innerHTML = aboutHTML();
       $('#anchorbar').classList.add('hidden');
-      bindTabs(); countUp(); return;
+      bindTabs(); countUp(); renderAboutQr(); return;
     }
 
-    var listTitle = state.search ? '搜索结果' : state.view === 'article' ? '全部文章' : state.view === 'tech' ? '工具与影视内容' : state.view === 'fav' ? '我收藏的内容' : '最新内容';
-    var listDesc = state.search ? '关键词「' + esc(state.search) + '」' : state.view === 'fav' ? '点卡片右下角星标收藏' : '按发布时间与置顶排序';
+    // 搜索：先展示命中的快捷站点，再展示命中的文章 / 工具文章
+    var ml = matchedLinks();
+    if (state.search) {
+      html += '<section class="sec" id="sec-search-quick" style="margin-top:20px">'
+        + sectionHead('⚡', '相关快捷站点', ml.length ? '找到 ' + ml.length + ' 个站点' : '关键词「' + esc(state.search) + '」')
+        + (ml.length ? '<div class="quick-grid">' + ml.map(function (l) { return quickHTML(l, 0); }).join('') + '</div>'
+          : '<div class="empty" style="padding:22px">没有匹配的快捷站点</div>')
+        + '</section>';
+    }
+    var listTitle = state.search ? '文章 / 工具文章' : state.view === 'article' ? '全部文章' : state.view === 'tech' ? '工具与影视内容' : state.view === 'fav' ? '我收藏的内容' : '最新内容';
+    var listDesc = state.search ? '关键词「' + esc(state.search) + '」· 共 ' + (ps.length + ml.length) + ' 项结果' : state.view === 'fav' ? '点卡片右下角星标收藏' : '按发布时间与置顶排序';
     var tabs = '<div class="tabs" id="tabs"><span class="tab active" data-f="all">全部</span><span class="tab" data-f="article">文章</span><span class="tab" data-f="tech">工具文章</span></div>';
     html += '<section class="sec anchor-target" id="sec-latest" style="margin-top:' + (isHome ? 26 : 20) + 'px">'
       + sectionHead('🗂', listTitle, listDesc, tabs)
       + (ps.length ? '<div class="cards">' + ps.map(cardHTML).join('') + '</div>'
-        : '<div class="empty">' + (state.search ? '没有找到匹配的内容' : state.view === 'fav' ? '还没有收藏，点卡片右下角的星标试试 ✨' : '这里暂时没有内容') + '</div>')
+        : '<div class="empty">' + (state.search ? '没有找到匹配的文章' : state.view === 'fav' ? '还没有收藏，点卡片右下角的星标试试 ✨' : '这里暂时没有内容') + '</div>')
       + '</section>';
     if (isHome) html += adHTML('inline', 'ad-inline');
 
     contentEl.innerHTML = html;
     $('#anchorbar').classList.toggle('hidden', !!state.search || state.view !== 'home');
     bindTabs(); countUp(); bindAnchors();
-    $$('.card').forEach(function (c) {
-      c.addEventListener('mousemove', function (e) {
-        var r = c.getBoundingClientRect();
-        c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-      });
-    });
+    // 指针光晕：事件委托 + rAF 节流，避免每张卡绑定 mousemove 导致滚动掉帧
+    if (!render.__glowBound) {
+      render.__glowBound = true;
+      var glowRaf = 0, glowEv = null;
+      contentEl.addEventListener('mousemove', function (e) {
+        glowEv = e;
+        if (glowRaf) return;
+        glowRaf = requestAnimationFrame(function () {
+          glowRaf = 0;
+          var c = glowEv && glowEv.target.closest ? glowEv.target.closest('.card') : null;
+          if (c) {
+            var r = c.getBoundingClientRect();
+            c.style.setProperty('--mx', (glowEv.clientX - r.left) + 'px');
+            c.style.setProperty('--my', (glowEv.clientY - r.top) + 'px');
+          }
+        });
+      }, { passive: true });
+    }
   }
 
   /* ---------------- 筛选：只切显隐，杜绝整页重建导致的"刷刷刷" ---------------- */
@@ -447,7 +530,12 @@
     $('#search').value = '';
     render(); $('#scroll').scrollTop = 0;
   });
-  $('#search').addEventListener('input', function (e) { state.search = e.target.value.trim(); render(); });
+  var searchTimer = 0;
+  $('#search').addEventListener('input', function (e) {
+    state.search = e.target.value.trim();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(render, 120); // 输入防抖，避免逐字整页重建
+  });
   $('#themeBtn').onclick = function () {
     var cur = document.documentElement.getAttribute('data-theme');
     var next = cur === 'dark' ? 'light' : 'dark';
