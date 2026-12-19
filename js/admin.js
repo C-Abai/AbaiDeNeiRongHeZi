@@ -3,6 +3,7 @@
   const app = $('#app');
   let content = null;
   let pcEditMode = false; // PC 可视化编辑模式开关
+  let pcePrevTheme = null; // 进入 PC 编辑前 html[data-theme]，退出时还原，避免暗调串色
 
   // ===== 后台实时预览：每次保存草稿自动推送到预览 iframe（公开端效果所见即所得）=====
   let previewOpen = false;
@@ -434,6 +435,10 @@
 
   function enterPCEdit() {
     pcEditMode = true;
+    pcePrevTheme = document.documentElement.getAttribute('data-theme');
+    // pc.css 的主题走 html[data-theme]，后台暗调走 body.admin-dark；
+    // 不在这里同步，会出现「后台暗调 + PC 浅色变量」的半黑半白串色。
+    document.documentElement.setAttribute('data-theme', (getAdminDim() || document.body.classList.contains('admin-dark')) ? 'dark' : 'light');
     document.body.classList.add('pc-edit-mode');
     loadPcCss();
     renderPCEdit();
@@ -441,8 +446,19 @@
   function exitPCEdit() {
     pcEditMode = false;
     document.body.classList.remove('pc-edit-mode');
+    // 必须卸载 PC 样式，否则 pc.css 的 .card/.wrap/.app 会继续污染移动版后台布局
+    unloadPcCss();
+    if (pcePrevTheme == null) document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', pcePrevTheme);
+    pcePrevTheme = null;
     closeModal();
     renderShell();
+  }
+  function unloadPcCss() {
+    ['pcCssForEdit', 'pcEditCss'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
   }
   function loadPcCss() {
     if (document.getElementById('pcCssForEdit')) return;

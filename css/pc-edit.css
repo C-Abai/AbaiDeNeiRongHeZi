@@ -1,6 +1,22 @@
 /* ============================================================
    PC 可视化编辑模式 · 编辑态样式（仅后台 pc-edit-mode 下生效）
    ============================================================ */
+/* 后台 applyTheme 会把 --bg/--text 等写成 inline 变量，优先级高于 pc.css 的 html[data-theme]；
+   编辑态必须强制覆盖，否则「后台暗调 + PC 浅色变量」会变成半黑半白串色。 */
+html[data-theme="dark"] body.pc-edit-mode {
+  --bg: #0f1217 !important; --bg-2: #0b0e13 !important;
+  --panel: rgba(28,33,41,.78) !important; --panel-solid: #1c212a !important; --panel-2: #222833 !important;
+  --side: rgba(20,24,31,.74) !important;
+  --text: #eef1f6 !important; --text-2: #a7b0bd !important; --text-3: #6f7987 !important;
+  --line: rgba(255,255,255,.08) !important; --line-2: rgba(255,255,255,.05) !important;
+}
+html[data-theme="light"] body.pc-edit-mode {
+  --bg: #f6f8fb !important; --bg-2: #eef2f7 !important;
+  --panel: rgba(255,255,255,.86) !important; --panel-solid: #fff !important; --panel-2: #f4f7fb !important;
+  --side: rgba(255,255,255,.72) !important;
+  --text: #1b2029 !important; --text-2: #5f6774 !important; --text-3: #98a0ac !important;
+  --line: rgba(30,40,60,.075) !important; --line-2: rgba(30,40,60,.045) !important;
+}
 body.pc-edit-mode { overflow: hidden; background: var(--bg); }
 body.pc-edit-mode .wallpaper { display: none !important; }
 /* 覆盖 style.css 的 .app（max-width/居中/纵向flex），恢复 pc.css 宽屏横排 */
