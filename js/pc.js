@@ -265,7 +265,9 @@
       ? escNl(cfg.installText)
       : '手机浏览器打开本页，点上方按钮即可安装到主屏；若已配置 APK 链接，可直接下载安装包，离线也能用。';
     var apkUrl = cfg.apkUrl || '';
-    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v126 / 内容：v126';
+    var ver = ($('#versionLine') && $('#versionLine').textContent) || 'SW：v128 / 内容：v128';
+    var devOn = false;
+    try { devOn = sessionStorage.getItem('cb_pc_dev') === '1'; } catch (e) {}
     var html = '<div class="about-page">';
     html += '<section class="hero" style="margin-top:18px"><div class="hero-shine"></div><div class="orb o1"></div>'
       + '<div class="hero-inner"><div class="hero-icon">' + (ico ? '<img src="' + esc(ico) + '" alt="">' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>') + '</div>'
@@ -275,14 +277,43 @@
       + '<div class="about-card about-author" id="aboutAuthorPanel" style="display:none">'
       + '<div class="about-author-name">' + esc(au.name || '作者') + '</div>'
       + '<div class="about-text">' + escNl(au.intro || '') + '</div>'
-      + '<a class="about-admin" href="admin.html?key=nebadmin2026" onclick="event.stopPropagation()">Hi · 后台管理</a></div>';
+      + (devOn ? '<a class="about-admin" href="admin.html?key=nebadmin2026" onclick="event.stopPropagation()">Hi · 后台管理</a>' : '') + '</div>';
     html += '<section class="about-card"><h3>📲 安装 APP</h3>'
       + '<div class="install-mini"><div class="install-top"><div class="install-icon">📱</div>'
       + '<div class="install-head"><div class="install-name">安装到手机</div><div class="install-sub">' + installText + '</div></div></div>'
       + '<div class="install-actions"><button class="drawer-open" id="aboutInstallBtn">📲 一键安装 / 下载 APK</button></div>'
       + '<div class="about-qr"><div class="qr" id="pcAboutQr"></div><p>手机扫码在浏览器打开下载页</p></div></div></section>';
-    html += '<div class="about-version">' + esc(ver) + '</div></div>';
+    html += '<div class="about-version' + (devOn ? ' unlocked' : '') + '" id="aboutVersion" title="连续点击可开启开发者选项">' + esc(ver) + '</div></div>';
     return html;
+  }
+  // 彩蛋：连续点击版本号 5 次（8 秒内）显示后台入口，仅本次会话有效
+  function bindDevEgg() {
+    var el = $('#aboutVersion');
+    if (!el) return;
+    var hits = 0, timer = 0;
+    el.onclick = function () {
+      hits++;
+      el.classList.remove('tap'); void el.offsetWidth; el.classList.add('tap');
+      clearTimeout(timer);
+      timer = setTimeout(function () { hits = 0; }, 8000);
+      if (hits < 5) return;
+      hits = 0; clearTimeout(timer);
+      var panel = $('#aboutAuthorPanel');
+      if (panel && !panel.querySelector('.about-admin')) {
+        var a = document.createElement('a');
+        a.className = 'about-admin'; a.href = 'admin.html?key=nebadmin2026';
+        a.textContent = 'Hi · 后台管理';
+        panel.appendChild(a);
+      }
+      try { sessionStorage.setItem('cb_pc_dev', '1'); } catch (e) {}
+      if (panel) {
+        panel.style.display = 'block';
+        var btn = $('#aboutAuthorBtn');
+        if (btn) btn.querySelector('span').textContent = '收起 ▴';
+      }
+      el.classList.add('unlocked');
+      toast('开发者选项已开启');
+    };
   }
   function renderAboutQr() {
     var btn = $('#aboutAuthorBtn');
@@ -363,7 +394,7 @@
     if (state.view === 'about') {
       contentEl.innerHTML = aboutHTML();
       $('#anchorbar').classList.add('hidden');
-      bindTabs(); countUp(); renderAboutQr(); return;
+      bindTabs(); countUp(); renderAboutQr(); bindDevEgg(); return;
     }
 
     // 搜索：先展示命中的快捷站点，再展示命中的文章 / 工具文章

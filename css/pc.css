@@ -152,13 +152,16 @@ html[data-theme="dark"] .anchor.active{color:#4ade9f}
 .hero{position:relative;border-radius:20px;padding:24px 28px;color:#fff;margin:18px 0 4px;overflow:hidden;background:linear-gradient(120deg,#059669 0%,#07c160 32%,#00b894 64%,#0891b2 100%);box-shadow:0 10px 30px rgba(7,150,110,.2)}
 @keyframes heroFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 /* 顶部横幅：以站点图标做柔化背景装饰，呼应品牌又不抢文字 */
-.hero-art{position:absolute;right:-46px;top:-84px;width:330px;height:330px;border-radius:50%;background-size:cover;background-position:center;opacity:.24;filter:saturate(1.15);-webkit-mask-image:radial-gradient(circle,#000 45%,transparent 72%);mask-image:radial-gradient(circle,#000 45%,transparent 72%);pointer-events:none;z-index:1}
+.hero-art{position:absolute;right:-46px;top:-84px;width:330px;height:330px;border-radius:50%;background-size:cover;background-position:center;opacity:.24;filter:saturate(1.15);-webkit-mask-image:radial-gradient(circle,#000 45%,transparent 72%);mask-image:radial-gradient(circle,#000 45%,transparent 72%);pointer-events:none;z-index:1;animation:heroArtFloat 16s ease-in-out infinite;will-change:transform}
+@keyframes heroArtFloat{0%,100%{transform:translate3d(0,0,0) rotate(-3deg)}50%{transform:translate3d(0,-14px,0) rotate(3deg)}}
 @keyframes heroArtFloat{0%,100%{transform:translateY(0) rotate(-4deg) scale(1)}50%{transform:translateY(-18px) rotate(4deg) scale(1.06)}}
 .hero-slogan{font-weight:700;letter-spacing:.4px;color:#fff}
-.hero .orb{position:absolute;border-radius:50%;background:rgba(255,255,255,.16);filter:blur(2px)}
+.hero .orb{position:absolute;border-radius:50%;background:rgba(255,255,255,.16);filter:blur(2px);animation:orbFloat 9s ease-in-out infinite;will-change:transform}
 .hero .orb.o1{width:150px;height:150px;top:-60px;right:120px}
-.hero .orb.o2{width:90px;height:90px;bottom:-35px;right:40%}
-.hero-shine{position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-20deg)}
+.hero .orb.o2{width:90px;height:90px;bottom:-35px;right:40%;animation-delay:-4s;animation-duration:11s}
+@keyframes orbFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-16px,0)}}
+.hero-shine{position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:shineMove 7s ease-in-out infinite;will-change:transform}
+@keyframes shineMove{0%,55%{transform:translate3d(0,0,0) skewX(-20deg)}100%{transform:translate3d(420%,0,0) skewX(-20deg)}}
 .hero-inner{display:flex;align-items:center;gap:17px;position:relative;z-index:2}
 .hero-icon{width:52px;height:52px;border-radius:15px;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;flex:none;border:1px solid rgba(255,255,255,.28);animation:iconFloat 5s ease-in-out infinite;overflow:hidden}
 @keyframes iconFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-5deg)}}
@@ -281,14 +284,26 @@ html[data-theme="dark"] .card:hover .card-title{color:#4ade9f}
 
 /* ---------- 关于本站（与手机端关于页同源） ---------- */
 .about-page{max-width:900px;margin:0 auto}
-.about-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-top:16px;box-shadow:var(--shadow)}
+/* 关于页入场：仅 transform/opacity 合成层动画，滚动不重绘 */
+.about-page > *{animation:aboutIn .55s var(--ease) both}
+.about-page > *:nth-child(1){animation-delay:.02s}
+.about-page > *:nth-child(2){animation-delay:.09s}
+.about-page > *:nth-child(3){animation-delay:.16s}
+.about-page > *:nth-child(4){animation-delay:.23s}
+.about-page > *:nth-child(5){animation-delay:.30s}
+@keyframes aboutIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.about-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-top:16px;box-shadow:var(--shadow);transition:transform .35s var(--spring),box-shadow .3s,border-color .3s;will-change:transform}
+.about-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:rgba(7,193,96,.3)}
 .about-card h3{font-size:14px;font-weight:700;margin-bottom:12px}
 .about-text{font-size:12.5px;color:var(--text-2);line-height:2;word-break:break-word}
 .about-author-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:13px 18px;border:1px solid var(--line);border-radius:var(--radius-s);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;transition:border-color .25s,transform .25s var(--spring)}
 .about-author-btn:hover{border-color:rgba(7,193,96,.4);transform:translateY(-2px)}
+.about-author-btn:active{transform:scale(.99)}
 .about-author-btn span{font-size:11px;color:var(--text-3);font-weight:400}
 .about-author-name{font-size:15px;font-weight:700;margin-bottom:8px}
-.about-admin{display:inline-block;margin-top:12px;font-size:11px;color:var(--brand-3);text-decoration:none;border:1px solid rgba(7,193,96,.35);padding:5px 12px;border-radius:8px}
+.about-admin{display:inline-block;margin-top:12px;font-size:11px;color:var(--brand-3);text-decoration:none;border:1px solid rgba(7,193,96,.35);padding:5px 12px;border-radius:8px;animation:adminPop .45s var(--spring) both;transition:transform .3s var(--spring),background .3s}
+.about-admin:hover{transform:translateY(-2px) scale(1.04);background:rgba(7,193,96,.08)}
+@keyframes adminPop{from{opacity:0;transform:scale(.7) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
 html[data-theme="dark"] .about-admin{color:#4ade9f}
 .install-mini{border:1px solid var(--line);border-radius:var(--radius-s);padding:16px;background:var(--panel-2)}
 .install-top{display:flex;align-items:center;gap:12px}
@@ -298,9 +313,14 @@ html[data-theme="dark"] .about-admin{color:#4ade9f}
 .install-actions{margin-top:14px}
 .about-qr{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
 .about-qr .qr{width:92px;height:92px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
-.about-qr .qr img{width:100%;height:100%;object-fit:contain}
+.about-qr .qr img{width:100%;height:100%;object-fit:contain;animation:qrIn .5s var(--ease) both}
+@keyframes qrIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
 .about-qr p{font-size:10.5px;color:var(--text-3);line-height:1.6}
-.about-version{text-align:center;font-size:10px;color:var(--text-3);margin:20px 0 6px;font-variant-numeric:tabular-nums}
+.about-version{text-align:center;font-size:10px;color:var(--text-3);margin:20px 0 6px;font-variant-numeric:tabular-nums;cursor:pointer;user-select:none;transition:color .25s,transform .25s}
+.about-version:hover{color:var(--brand-3)}
+.about-version.tap{animation:verTap .35s var(--spring)}
+@keyframes verTap{0%{transform:scale(1)}45%{transform:scale(1.09);color:var(--brand)}100%{transform:scale(1)}}
+.about-version.unlocked{color:var(--brand-3);font-weight:600}
 
 /* ---------- 首次加载骨架 ---------- */
 .skeleton{display:flex;gap:15px;flex-wrap:wrap;margin-top:20px}
