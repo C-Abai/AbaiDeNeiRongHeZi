@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f8fb">
+<title>内容盒子 · 电脑版</title>
+<link rel="icon" href="icon.svg?sharecode=LXZ6WX2ERL" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest?sharecode=LXZ6WX2ERL">
+<link rel="stylesheet" href="css/pc.css?sharecode=LXZ6WX2ERL">
+</head>
+<body>
+<div class="ambient"><div class="blob a"></div><div class="blob b"></div></div>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="rail-head">
+      <div class="brand-logo" id="brandLogo"><svg viewBox="0 0 24 24"><path d="M12 2C7 2 3 6 3 11c0 3.5 2 6.5 5 8.5V22h8v-2.5c3-2 5-5 5-8.5 0-5-4-9-9-9zm0 4c2.8 0 5 2.2 5 5 0 2-1.2 3.7-3 4.5V18h-4v-2.5C8.2 14.7 7 13 7 11c0-2.8 2.2-5 5-5z"/></svg></div>
+      <div class="brand-text"><div class="brand-name" id="brandName">内容盒子</div><div class="brand-sub">PC · 宽屏版</div></div>
+      <div class="rail-toggle" id="railToggle" title="展开/收起导航"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+    </div>
+    <div class="nav-label">浏览</div>
+    <nav class="nav" id="nav">
+      <div class="nav-item active" data-view="home" data-tip="首页 · 概览"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="nt">首页</span><span class="badge">概览</span></div>
+      <div class="nav-item" data-view="article" data-tip="文章"><svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="nt">文章</span><span class="badge" id="articleCount">–</span></div>
+      <div class="nav-item" data-view="tech" data-tip="工具 / 影视"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.6 7.6l-6.9 6.9a2 2 0 0 1-2.8-2.8l6.9-6.9a6 6 0 0 1 7.6-7.6z"/></svg><span class="nt">工具 / 影视</span><span class="badge" id="techCount">–</span></div>
+      <div class="nav-item" data-view="fav" data-tip="我的收藏"><svg viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z"/></svg><span class="nt">我的收藏</span><span class="badge" id="favCount">0</span></div>
+      <div class="nav-item" data-view="about" data-tip="关于本站"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="nt">关于本站</span></div>
+    </nav>
+    <div class="side-spacer"></div>
+    <!-- 广告位 1：侧栏迷你位（后台 config.ads.side 配置后自动变真实推广） -->
+    <div class="side-ad ad-slot" id="adSide" onclick="onAd('side')">
+      <div class="ad-mini" id="adSideIcon">📶</div>
+      <div class="side-ad-body">
+        <span class="ad-flag">广告位</span>
+        <div class="ad-t" id="adSideTitle">大流量卡</div>
+        <div class="ad-s" id="adSideDesc">19元/月 · 100G 通用</div>
+        <button class="ad-btn" onclick="event.stopPropagation();onAd('side')" id="adSideCta">立即了解</button>
+      </div>
+    </div>
+    <div class="side-foot">
+      <div class="avatar" id="authorAvatar">酷</div>
+      <div class="who"><b id="authorName">酷白.Abai</b><small id="versionLine">SW：v125 / 内容：v125</small></div>
+    </div>
+    <button class="switch-mobile" id="switchMobile">切换到移动版视图</button>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb" id="crumb">首页 <span>/ 概览</span></div>
+      <div class="search">
+        <input id="search" placeholder="搜索文章、工具、站点…" autocomplete="off" />
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <span class="kbd">⌘ K</span>
+      </div>
+      <div class="icon-btn" id="refreshBtn" title="同步最新内容"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></div>
+      <div class="icon-btn" id="themeBtn" title="切换明暗主题"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
+    </div>
+    <div class="scroll" id="scroll">
+      <nav class="anchorbar" id="anchorbar">
+        <div class="anchor active" data-to="sec-hero"><span class="num">01</span>概览</div>
+        <div class="anchor" data-to="sec-pinned"><span class="num">02</span>置顶精选</div>
+        <div class="anchor" data-to="sec-quick"><span class="num">03</span>快捷站点</div>
+        <div class="anchor" data-to="sec-latest"><span class="num">04</span>最新内容</div>
+        <div class="anchor-hint"><span class="live"></span><span id="syncText">内容与手机端实时同步</span></div>
+      </nav>
+      <div class="wrap" id="content">
+        <div class="skeleton"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-top"><h3>内容详情</h3><button class="icon-btn" id="closeDrawer" style="width:30px;height:30px"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<div class="hint" id="hint"></div>
+
+<script src="js/store.js?sharecode=LXZ6WX2ERL"></script>
+<script src="js/pc.js?sharecode=LXZ6WX2ERL"></script>
+</body>
+</html>

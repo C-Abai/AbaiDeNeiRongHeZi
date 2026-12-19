@@ -1,6 +1,23 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-page-node-id="yK8sGKYsVM4mwS7BBN7cyF" style="--green: #07c160; --green-d: #06a653; --bg: #f5f6f8; --card: #ffffff; --text: #1f2329;"><head data-page-node-id="qKHNDzDwY3dWri5ByrRM6D">
   <meta charset="utf-8" data-page-node-id="0wmmU6Q5EYlYoUDWHyNCMU">
+  <!-- v125：PC 端分流——宽屏桌面自动进入 pc.html；APK 壳与手机/平板强制留移动版。
+       只判一次、不绑 resize（拖窗口不横跳）；sharecode 原样透传，禁止用 location.origin 拼接。 -->
+  <script>
+  (function(){
+    try{
+      if(sessionStorage.getItem('cb_force_mobile')==='1')return;
+      var ua=navigator.userAgent||'';
+      if(/ContentBoxApp/i.test(ua))return;
+      if(/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua))return;
+      if((navigator.maxTouchPoints||0)>0)return;
+      if(window.innerWidth<900)return;
+      var q=location.search||('?sharecode=LXZ6WX2ERL');
+      if(q.indexOf('sharecode=')<0)q+='&sharecode=LXZ6WX2ERL';
+      location.replace('pc.html'+q+location.hash);
+    }catch(e){}
+  })();
+  </script>
   <!-- v111：启动遮罩内联首屏——HTML 解析到 head 即绘制，不等外部脚本/样式，消除点开应用后的白屏 -->
   <script>
   (function(){

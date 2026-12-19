@@ -1,10 +1,14 @@
-const CACHE = 'contentbox-v124';
+const CACHE = 'contentbox-v125';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
   './admin.html?sharecode=' + SC,
   './preview.html?sharecode=' + SC,
   './watch.html?sharecode=' + SC,
+  // v125：PC 端独立页与配套资源，必须进白名单才能离线打开
+  './pc.html?sharecode=' + SC,
+  './css/pc.css?sharecode=' + SC,
+  './js/pc.js?sharecode=' + SC,
   './css/style.css?sharecode=' + SC,
   './css/splash.css?sharecode=' + SC,
   './js/store.js?sharecode=' + SC,
@@ -52,7 +56,7 @@ self.addEventListener('message', (event) => {
 
 // 判断是否为应用外壳资源（index/admin/preview/watch 页面、css、js、icon、manifest）
 function isShellUrl(url) {
-  return /\/(index\.html|admin\.html|preview\.html|watch\.html|css\/style\.css|js\/store\.js|js\/notice\.js|js\/app\.js|js\/admin\.js|icon\.svg|manifest\.webmanifest)(\?|$)/.test(url);
+  return /\/(index\.html|pc\.html|admin\.html|preview\.html|watch\.html|css\/style\.css|css\/pc\.css|js\/store\.js|js\/notice\.js|js\/app\.js|js\/pc\.js|js\/admin\.js|icon\.svg|manifest\.webmanifest)(\?|$)/.test(url);
 }
 
 // 网络优先：启动即同步最新；失败回退「当前版本」缓存（离线可用）
@@ -80,7 +84,10 @@ function navStale(event) {
   return caches.open(CACHE).then((cache) =>
     cache.match(req).then((hit) => {
       const seedUrl = './index.html?sharecode=' + SC;
-      const ready = hit || cache.match(seedUrl);
+      // v125：只有根路径才能回退 index.html；pc.html 等具名页面绝不回退，
+      // 否则首次访问 PC 页会被 SW 误送成移动首页。
+      const isRoot = /^https?:\/\/[^/]+\/?(\?|$)/.test(req.url);
+      const ready = hit || (isRoot ? cache.match(seedUrl) : null);
       const network = fetch(new Request(req, { cache: 'reload' }))
         .then((res) => { if (res && res.status === 200) cache.put(req, res.clone()); return res; })
         .catch(() => ready);
