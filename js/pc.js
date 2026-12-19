@@ -230,9 +230,10 @@
     var title = cfg.siteTitle || '内容盒子';
     var who = (cfg.author && cfg.author.name) ? cfg.author.name : '';
     var ico = siteIcon();
-    return '<section class="hero anchor-target" id="sec-hero"><div class="hero-shine"></div><div class="orb o1"></div><div class="orb o2"></div>'
+    var heroArt = ico ? '<div class="hero-art" style="background-image:url(\'' + esc(ico) + '\')"></div>' : '';
+    return '<section class="hero anchor-target" id="sec-hero">' + heroArt + '<div class="hero-shine"></div><div class="orb o1"></div><div class="orb o2"></div>'
       + '<div class="hero-inner"><div class="hero-icon">' + (ico ? '<img src="' + esc(ico) + '" alt="">' : '<svg viewBox="0 0 24 24"><path d="M12 2C7 2 3 6 3 11c0 3.5 2 6.5 5 8.5V22h8v-2.5c3-2 5-5 5-8.5 0-5-4-9-9-9z"/></svg>') + '</div>'
-      + '<div><h1>欢迎回来' + (who ? '，' + esc(who) : '') + ' 👋</h1><p>' + esc(title) + ' · 手机 App 与电脑端内容实时同步<br>按区域整理，想找什么点顶部导航直达</p></div>'
+      + '<div><h1>欢迎回来' + (who ? '，' + esc(who) : '') + ' 👋</h1><p><b class="hero-slogan">一站式内容工具箱</b> · ' + esc(title) + '，把常用文章、工具与影视站点收进同一个入口。<br>手机 App 与电脑两端内容实时同步，按区域整理，想找什么点顶部导航直达。</p></div>'
       + '<div class="hero-stats"><div class="stat"><b data-n="' + state.posts.length + '">' + state.posts.length + '</b><span>篇内容</span></div>'
       + '<div class="stat"><b data-n="' + state.links.length + '">' + state.links.length + '</b><span>快捷站点</span></div>'
       + '<div class="stat"><b data-n="' + pinnedN + '">' + pinnedN + '</b><span>置顶</span></div></div></div></section>';
