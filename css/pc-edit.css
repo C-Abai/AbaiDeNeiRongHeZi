@@ -74,4 +74,24 @@ body.pc-edit-mode .pce-app .main { padding: 0 !important; background: var(--bg) 
 .pce-quick { align-items: flex-start; }
 .pce-quick .pce-actions { margin-top: 6px; }
 
+/* PC 广告位：编辑态可见可点，位置与公开端一致 */
+.pce-ad { cursor: pointer; transition: border-color .18s, box-shadow .18s; }
+.pce-ad:hover { border-color: #059669 !important; box-shadow: 0 0 0 2px rgba(7,193,96,.18); }
+.pce-ad-badge {
+  display: inline-block; font-size: 9.5px; line-height: 1.4; font-weight: 600;
+  color: #059669; background: rgba(7,193,96,.12); border: 1px dashed rgba(7,193,96,.5);
+  border-radius: 6px; padding: 2px 6px; margin-bottom: 6px; white-space: nowrap;
+}
+.ad-banner .pce-ad-badge, .ad-inline .pce-ad-badge {
+  position: absolute; top: 7px; right: 8px; z-index: 3; margin: 0;
+}
+.pce-ad-text { outline: 1px dashed rgba(7,193,96,.55); outline-offset: 2px; border-radius: 4px; cursor: pointer; }
+.pce-ad:hover .pce-ad-text { outline-color: #059669; }
+.pce-ad-tip { font-size: 12px; color: var(--text-3, #94a3b8); margin: -4px 0 10px; }
+.pce-ad-preview {
+  min-height: 28px; margin-top: 6px; display: flex; align-items: center; gap: 8px;
+  font-size: 20px; color: var(--text-2);
+}
+.pce-ad-preview img { max-width: 64px; max-height: 64px; border-radius: 8px; object-fit: cover; }
+
 /* 后台暗调时不强制改色，沿用 pc.css 主题；弹窗保持 style.css 原样 */

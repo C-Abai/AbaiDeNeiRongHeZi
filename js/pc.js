@@ -177,8 +177,13 @@
     var ads = (state.content.config || {}).ads || {};
     return ads[key] || null;
   }
+  function isImgSrc(s) {
+    return /^(data:image\/|https?:\/\/|\.\.?\/|\/)/i.test(String(s || ''));
+  }
   function adIcon(cfg, d) {
-    return cfg && cfg.icon ? '<img src="' + esc(cfg.icon) + '" alt="">' : d.icon;
+    var v = cfg && cfg.icon ? cfg.icon : '';
+    if (!v) return d.icon;
+    return isImgSrc(v) ? '<img src="' + esc(v) + '" alt="">' : esc(v);
   }
   function applyAds(ads) {
     var s = ads.side || {};

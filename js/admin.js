@@ -384,6 +384,48 @@
     };
     return (t[key] != null && t[key] !== '') ? t[key] : defs[key];
   }
+
+  // PC 广告位：只写进 config.ads，仅 pc.js 读取；手机端 app.js 完全不碰
+  const PC_AD_DEFAULTS = {
+    side: { icon: '📶', title: '大流量卡', desc: '19元/月 · 100G 通用', cta: '立即了解' },
+    banner: { icon: '📶', title: '超大流量卡 · 19 元/月', desc: '100G 通用流量 · 不限速 · 可开热点 —— 此处为后期引流广告预留位', cta: '立即了解' },
+    inline: { icon: '📶', title: '备用流量卡推荐', desc: '低月租大流量 · 随用随充 —— 内嵌广告位，可随时替换为任意推广内容', cta: '查看详情' }
+  };
+  const PC_AD_LABELS = { side: '侧栏小广告位', banner: '顶部横条广告位', inline: '底部内嵌广告位' };
+  function adVal(key, field) {
+    const a = ((content.config || {}).ads || {})[key] || {};
+    return (a[field] != null && a[field] !== '') ? a[field] : (PC_AD_DEFAULTS[key] || {})[field];
+  }
+  function isImgSrc(s) {
+    return /^(data:image\/|https?:\/\/|\.\.?\/|\/)/i.test(String(s || ''));
+  }
+  function adIconHTML(key) {
+    const v = adVal(key, 'icon');
+    return isImgSrc(v) ? '<img src="' + esc(v) + '" alt="">' : esc(v);
+  }
+  // 编辑态广告框：与公开端同位置同结构，虚线框提示可点击
+  function pceAdHTML(key, variant) {
+    const live = !!(((content.config || {}).ads || {})[key]);
+    const badge = '<span class="pce-ad-badge">' + (live ? '推广中' : '广告位') + ' · 仅 PC · 点击编辑</span>';
+    if (variant === 'side') {
+      return '<div class="side-ad ad-slot pce-ad' + (live ? ' live' : '') + '" data-pce-ad="' + key + '" title="点击编辑：' + esc(PC_AD_LABELS[key]) + '">'
+        + '<div class="ad-mini ad-icon">' + adIconHTML(key) + '</div>'
+        + '<div class="side-ad-body">' + badge
+        + '<div class="ad-t pce-ad-text" data-ad-field="title">' + esc(adVal(key, 'title')) + '</div>'
+        + '<div class="ad-s pce-ad-text" data-ad-field="desc">' + esc(adVal(key, 'desc')) + '</div>'
+        + '<button class="ad-btn pce-ad-text" data-ad-field="cta">' + esc(adVal(key, 'cta')) + '</button>'
+        + '</div></div>';
+    }
+    const cls = variant === 'banner' ? 'ad-banner' : 'ad-inline';
+    return '<div class="' + cls + ' ad-slot pce-ad' + (live ? ' live' : '') + '" data-pce-ad="' + key + '" title="点击编辑：' + esc(PC_AD_LABELS[key]) + '">'
+      + badge
+      + '<div class="ad-icon">' + adIconHTML(key) + '</div>'
+      + '<div class="ad-copy"><h4 class="pce-ad-text" data-ad-field="title">' + esc(adVal(key, 'title')) + '</h4>'
+      + '<p class="pce-ad-text" data-ad-field="desc">' + esc(adVal(key, 'desc')) + '</p></div>'
+      + '<button class="ad-cta pce-ad-text" data-ad-field="cta">' + esc(adVal(key, 'cta')) + '</button>'
+      + '</div>';
+  }
+
   // 可编辑文本：虚线框，点一下变输入框，失焦即保存
   function edText(key, tag, cls) {
     const val = pct(key);
@@ -453,6 +495,7 @@
       + '<div class="nav-item"><span class="nt">' + edText('navAbout') + '</span></div>'
       + '</nav>'
       + '<div class="side-spacer"></div>'
+      + pceAdHTML('side', 'side')
       + '<div class="side-foot"><div class="avatar">' + (authorAv ? '<img src="' + esc(authorAv) + '" alt="">' : '酷') + '</div>'
       + '<div class="who"><b>' + esc(author.name || '作者') + '</b><small>可视化编辑中</small></div></div>'
       + '</aside>';
@@ -477,6 +520,7 @@
       + '<div class="stat"><b>' + links.length + '</b><span>' + edText('statLinks') + '</span></div>'
       + '<div class="stat"><b>' + pinned.length + '</b><span>' + edText('statPinned') + '</span></div></div>'
       + '</div></section>';
+    html += pceAdHTML('banner', 'banner');
 
     // 置顶精选
     html += '<section class="sec"><div class="sec-head"><span class="sec-ico">📌</span><h2>' + edText('secPinned')
@@ -516,6 +560,7 @@
     if (!posts.length) html += '<div class="pce-empty">暂无文章，点上方按钮添加</div>';
     posts.forEach(function (p, i) { html += pcePostCard(p, i, posts.length, false); });
     html += '</div></section>';
+    html += pceAdHTML('inline', 'inline');
 
     html += '</div></div></main></div>';
     app.innerHTML = html;
@@ -597,6 +642,11 @@
       pceSave();
       renderPCEdit();
     }
+
+    // 广告位（仅 PC）：点击虚线框弹窗编辑
+    app.querySelectorAll('[data-pce-ad]').forEach(function (el) {
+      el.onclick = function () { openAdEditor(el.dataset.pceAd); };
+    });
 
     // 添加按钮
     app.querySelectorAll('[data-add]').forEach(function (b) {
@@ -684,6 +734,59 @@
         const target = cfg.links.find(function (x) { return x.id === lk.id; });
         if (target) { target.title = title; target.url = url; target.description = $('#l_desc').value.trim(); target.icon = iconData; target.groupId = gid; }
       }
+      pceSave(); closeModal(); renderPCEdit();
+    };
+  }
+
+  // PC 广告位编辑弹窗：三个位置独立配置，写进 config.ads（手机端不读取）
+  function openAdEditor(key) {
+    const cfg = content.config || (content.config = {});
+    const d = PC_AD_DEFAULTS[key] || {};
+    const cur = (cfg.ads || {})[key] || {};
+    const m = $('#modal');
+    m.innerHTML = '<button class="close" id="mClose">×</button><h3>编辑' + esc(PC_AD_LABELS[key] || key) + '</h3>'
+      + '<p class="pce-ad-tip">仅 PC 端展示，手机端不会读取这里的内容。</p>'
+      + '<div class="field"><label>图标（emoji 或图片地址，也可上传）</label>'
+      + '<input type="text" id="ad_icon" value="' + esc(cur.icon || d.icon || '') + '" placeholder="📶 或 https://..."/>'
+      + '<input type="file" id="ad_icon_file" accept="image/*" style="margin-top:6px"/>'
+      + '<div id="ad_icon_prev" class="pce-ad-preview"></div></div>'
+      + '<div class="field"><label>标题</label><input type="text" id="ad_title" value="' + esc(cur.title || d.title || '') + '"/></div>'
+      + '<div class="field"><label>描述</label><textarea id="ad_desc" rows="3">' + esc(cur.desc || d.desc || '') + '</textarea></div>'
+      + '<div class="field"><label>按钮文字</label><input type="text" id="ad_cta" value="' + esc(cur.cta || d.cta || '') + '"/></div>'
+      + '<div class="row"><button class="btn" id="adSave">保存</button>'
+      + '<button class="btn ghost" id="adReset">恢复默认</button>'
+      + '<button class="btn ghost" id="adCancel">取消</button></div>';
+    $('#modalMask').classList.add('show');
+    let iconData = cur.icon || d.icon || '';
+    const prev = $('#ad_icon_prev');
+    function drawPreview() {
+      prev.innerHTML = isImgSrc(iconData) ? '<img src="' + esc(iconData) + '" alt="">' : '<span>' + esc(iconData) + '</span>';
+    }
+    drawPreview();
+    $('#ad_icon').oninput = function () { iconData = this.value.trim(); drawPreview(); };
+    $('#ad_icon_file').onchange = async function (e) {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        iconData = await CBStore.fileToResizedDataURL(file, 256, 0.9);
+        $('#ad_icon').value = iconData; drawPreview();
+      } catch (err) { toast('图片处理失败'); }
+    };
+    $('#mClose').onclick = closeModal;
+    $('#adCancel').onclick = closeModal;
+    $('#adSave').onclick = function () {
+      cfg.ads = cfg.ads || {};
+      cfg.ads[key] = {
+        icon: $('#ad_icon').value.trim(),
+        title: $('#ad_title').value.trim(),
+        desc: $('#ad_desc').value.trim(),
+        cta: $('#ad_cta').value.trim()
+      };
+      pceSave(); closeModal(); renderPCEdit();
+    };
+    $('#adReset').onclick = function () {
+      cfg.ads = cfg.ads || {};
+      delete cfg.ads[key];
+      if (!Object.keys(cfg.ads).length) delete cfg.ads;
       pceSave(); closeModal(); renderPCEdit();
     };
   }
