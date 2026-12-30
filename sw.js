@@ -1,4 +1,4 @@
-const CACHE = 'contentbox-v136';
+const CACHE = 'contentbox-v137';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
@@ -7,9 +7,9 @@ const ASSETS = [
   './watch.html?sharecode=' + SC,
   // v125：PC 端独立页与配套资源，必须进白名单才能离线打开
   './pc.html?sharecode=' + SC,
-  './css/pc.css?sharecode=' + SC + '&pv=v136',
+  './css/pc.css?sharecode=' + SC + '&pv=v137',
   './css/pc-edit.css?sharecode=' + SC,
-  './js/pc.js?sharecode=' + SC + '&pv=v136',
+  './js/pc.js?sharecode=' + SC + '&pv=v137',
   './css/style.css?sharecode=' + SC,
   './css/splash.css?sharecode=' + SC,
   './js/store.js?sharecode=' + SC,
@@ -77,12 +77,14 @@ function netFirst(event) {
     .catch(() => caches.open(CACHE).then((c) => c.match(event.request)));
 }
 
-// 【v136】根路径导航按 UA 直接分流：桌面 UA 直接给 pc.html 壳，移动端给 index.html。
-// 这样桌面首次打开正式分享链接时连 index.html 都不加载，彻底消除「先出移动版、刷新才变电脑版」。
+// 【v137】根路径导航按 UA 直接分流：桌面与平板给 pc.html 壳，手机与 APK 壳给 index.html。
+// 这样桌面/平板首次打开正式分享链接时连 index.html 都不加载，彻底消除「先出移动版、刷新才变电脑版」。
 // pc.html / index.html 等具名页面绝不回退，保持原样。
 function isDesktopUA(req) {
   const ua = req.headers.get('user-agent') || '';
-  return !/ContentBoxApp|Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
+  if (/ContentBoxApp|iPhone|iPod|Windows Phone/i.test(ua)) return false;
+  if (/Mobile/i.test(ua) && !/iPad|Tablet/i.test(ua)) return false;
+  return true;
 }
 function navStale(event) {
   const req = event.request;

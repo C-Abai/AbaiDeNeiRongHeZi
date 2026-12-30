@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-page-node-id="yK8sGKYsVM4mwS7BBN7cyF" style="--green: #07c160; --green-d: #06a653; --bg: #f5f6f8; --card: #ffffff; --text: #1f2329;"><head data-page-node-id="qKHNDzDwY3dWri5ByrRM6D">
   <meta charset="utf-8" data-page-node-id="0wmmU6Q5EYlYoUDWHyNCMU">
-  <!-- v136：PC 端分流——宽屏桌面自动进入 pc.html；APK 壳与手机/平板强制留移动版。
+  <!-- v137：PC 端分流——桌面与平板自动进入 pc.html；手机与 APK 壳强制留移动版。
        只判一次、不绑 resize（拖窗口不横跳）；sharecode 原样透传，禁止用 location.origin 拼接。
-       v136 修正：①触摸屏 Windows 笔记本不再因 maxTouchPoints>0 被误判成手机（改用粗指针判定）；
-       ②宽度阈值 900→768 且取窗口/屏幕宽度最大值（防窗口刚开时 innerWidth 未稳定导致首次误判）；
-       ③从正式分享链接（根路径）进入时清除上次「切到移动版」遗留的会话标记；
-       ④跳转前隐藏文档，杜绝移动版首帧闪现。 -->
+       v137：平板（iPad / Android 平板 / 触屏平板）也走 PC 宽屏版；
+       只排除 APK 壳、iPhone/iPod/Windows Phone 与手机 UA（含 Mobile 且非 iPad/Tablet）。 -->
   <script>
   (function(){
     try{
@@ -15,9 +13,8 @@
       if(sessionStorage.getItem('cb_force_mobile')==='1')return;
       var ua=navigator.userAgent||'';
       if(/ContentBoxApp/i.test(ua))return;
-      if(/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua))return;
-      var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-      if(coarse && (navigator.maxTouchPoints||0)>0)return;
+      if(/iPhone|iPod|Windows Phone/i.test(ua))return;
+      if(/Mobile/i.test(ua)&&!/iPad|Tablet/i.test(ua))return;
       var w=Math.max(window.innerWidth||0,window.outerWidth||0,screen.width||0);
       if(w<768)return;
       var q=location.search||('?sharecode=LXZ6WX2ERL');
