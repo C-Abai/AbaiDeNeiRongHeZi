@@ -203,7 +203,7 @@
     document.getElementById('previewClose').onclick = closePreview;
     document.getElementById('previewRefresh').onclick = function () {
       previewReady = false;
-      document.getElementById('previewFrame').src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=1';
+      document.getElementById('previewFrame').src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v139';
     };
   }
   function openPreview() {
@@ -214,7 +214,7 @@
     ov.classList.add('show');
     const f = document.getElementById('previewFrame');
     if (!f.src || f.src.indexOf('preview.html') < 0) {
-      f.src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=1';
+      f.src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v139';
     }
   }
   function closePreview() {

@@ -3,7 +3,7 @@ const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
   './admin.html?sharecode=' + SC,
-  './preview.html?sharecode=' + SC,
+  './preview.html?sharecode=' + SC + '&pv=v139',
   './watch.html?sharecode=' + SC,
   // v125：PC 端独立页与配套资源，必须进白名单才能离线打开
   './pc.html?sharecode=' + SC,

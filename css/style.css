@@ -1468,7 +1468,8 @@ body.dim .pin-bar.open .pin-panel { border-top-color: rgba(255, 255, 255, .10); 
 /* v119：置顶栏更新提示复用 .post-new-flag「新」字胶囊，与其他内容一致；此处仅保证不被挤压 */
 .pin-new { flex: none; margin-left: 2px; }
 .pin-panel {
-  background: var(--panel-bg); padding: 0;
+  /* v139：与主条共用 .pin-bar 的卡片底色，展开后不再一深一浅 */
+  background: transparent; padding: 0;
   border-top: 1px solid transparent;
   max-height: 0; overflow: hidden; opacity: 0;
   transition: max-height .32s cubic-bezier(.34,1.2,.64,1), opacity .22s ease, border-color .22s ease;
