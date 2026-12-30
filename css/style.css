@@ -593,14 +593,14 @@ input[type=range] { width: 100%; accent-color: var(--green); }
 @keyframes pr-spin { to { transform: rotate(360deg); } }
 body.dim #pullRefresh { background: rgba(20,23,30,.94); }
 
-/* v122：下拉刷新后首页模块依次「跳动」一次，直观看到页面已刷新 */
+/* v122：下拉刷新后首页模块依次「跳动」一次，直观看到页面已刷新；v139 幅度收敛更克制 */
 @keyframes pr-bump {
   0%   { transform: translateY(0) scale(1); opacity: 1; }
-  35%  { transform: translateY(-10px) scale(1.015); opacity: .82; }
-  70%  { transform: translateY(3px) scale(.995); opacity: 1; }
+  35%  { transform: translateY(-6px) scale(1.008); opacity: .92; }
+  70%  { transform: translateY(2px) scale(.997); opacity: 1; }
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
-.pr-bump-item { animation: pr-bump .46s cubic-bezier(.34,1.4,.5,1) both; }
+.pr-bump-item { animation: pr-bump .38s cubic-bezier(.34,1.4,.5,1) both; }
 @media (prefers-reduced-motion: reduce) {
   .pr-bump-item { animation: none !important; }
 }
@@ -1449,7 +1449,19 @@ body.dim {
   border-top: 6px solid var(--muted);
   transition: transform .28s ease;
 }
+/* v139：小三角独立点击热区（视觉不变，手指更容易点中） */
+.pin-caret-btn {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  padding: 12px 2px 12px 12px; margin: -12px -2px -12px 0;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
 .pin-bar.open .pin-caret { transform: rotate(180deg); }
+/* v139：重绘后「已展开」状态直接到位，不重播上下展开过渡 */
+.pin-bar.no-anim .pin-panel,
+.pin-bar.no-anim .pin-caret { transition: none !important; }
+main.no-enter-anim .card { animation: none !important; }
+main.no-enter-anim .pin-panel,
+main.no-enter-anim .pin-caret { transition: none !important; }
 /* v114：暗调下置顶栏描边跟随玻璃卡片，避免 var(--line) 浅色造成的白边 */
 body.dim .pin-bar { border-color: rgba(255, 255, 255, .13); box-shadow: 0 2px 10px rgba(0, 0, 0, .22); }
 body.dim .pin-bar.open .pin-panel { border-top-color: rgba(255, 255, 255, .10); }

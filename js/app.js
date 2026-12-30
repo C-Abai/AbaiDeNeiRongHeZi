@@ -148,20 +148,32 @@
     function bumpModules() {
       const main = $('#main');
       if (!main) return;
+      // v139：跳动尚未结束时再次触发刷新，不叠加重播，只顺延清理，避免连续刷新晃眼
+      if (main.__bumping) {
+        clearTimeout(main.__bumpT);
+        const running = Array.prototype.slice.call(main.querySelectorAll('.pr-bump-item'));
+        main.__bumpT = setTimeout(function () {
+          running.forEach(function (k) { k.classList.remove('pr-bump-item'); k.style.animationDelay = ''; });
+          main.__bumping = false;
+        }, 900);
+        return;
+      }
       let kids = Array.prototype.slice.call(
         main.querySelectorAll('.section-title, .pin-bar, .card, .tool, .tool-tile, .link-group, .install-card, .author-card')
       );
       if (!kids.length) kids = Array.prototype.slice.call(main.children);
+      main.__bumping = true;
       kids.forEach(function (k, i) {
         k.classList.remove('pr-bump-item');
-        k.style.animationDelay = (i * 0.05) + 's';
+        k.style.animationDelay = (i * 0.03) + 's';
         void k.offsetWidth;               // 强制回流，保证每次刷新都重播动画
         k.classList.add('pr-bump-item');
       });
       clearTimeout(main.__bumpT);
       main.__bumpT = setTimeout(function () {
         kids.forEach(function (k) { k.classList.remove('pr-bump-item'); k.style.animationDelay = ''; });
-      }, 1500);
+        main.__bumping = false;
+      }, 1000);
     }
 
     async function doRefresh() {
@@ -409,7 +421,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=138').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=139').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -469,16 +481,39 @@
     const b = Array.prototype.slice.call(document.querySelectorAll('#previewTabs .tab[data-tab]'));
     return a.concat(b);
   }
+  let sameTabBusy = false;
   function bindTabs() {
     allNavButtons().forEach(function (b) {
       b.addEventListener('click', function () {
+        const sameTab = (tab === b.dataset.tab);
         allNavButtons().forEach(function (x) { x.classList.remove('active'); });
         b.classList.add('active');
         tab = b.dataset.tab;
         try { sessionStorage.setItem('cb_active_tab', tab); } catch (e) {}
-        moveNavThumb(true);       // 水滴移动到点击的导航键
-        b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+        moveNavThumb(!sameTab);       // 水滴移动到点击的导航键（同栏目不播形变）
+        if (!sameTab) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
         clearGlobalSearch();      // 切栏目退出搜索态
+        // v139：重复点当前栏目不重建 DOM，杜绝卡片入场动画与展开态置顶栏反复重播；
+        // 只平滑回顶并静默同步内容，有变化才以「无动画」方式重绘。
+        if (sameTab) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (window.CBStore && CBStore.pullRefresh && !sameTabBusy) {
+            sameTabBusy = true;
+            CBStore.pullRefresh({ onUpdate: function (fresh) { content = fresh; } })
+              .then(function (res) {
+                if (res && res.changed) {
+                  const m = $('#main');
+                  if (m) m.classList.add('no-enter-anim');
+                  paint();
+                  if (m) requestAnimationFrame(function () { m.classList.remove('no-enter-anim'); });
+                  toast('内容已更新');
+                }
+              })
+              .catch(function () {})
+              .finally(function () { sameTabBusy = false; });
+          }
+          return;
+        }
         render();
       });
     });
@@ -745,8 +780,9 @@
         + '<div class="pin-bar-main" id="pinBarMain" data-id="' + esc(pinned[0].id) + '"' + (multi ? ' data-multi="1"' : '') + '>'
         + '<span class="pin-tag">置顶</span><span class="pin-title">' + esc(pinned[0].title) + '</span>'
         + (anyNew ? '<span class="post-new-flag pin-new" id="pinDotBar">新</span>' : '')
-        + (multi ? '<span class="pin-caret"></span>' : '') + '</div>'
-        + (multi ? '<div class="pin-panel" id="pinPanel">' + pinned.map(function (p) {
+        + (multi ? '<span class="pin-caret-btn" data-pin-toggle aria-label="展开或收起置顶"><span class="pin-caret"></span></span>' : '') + '</div>'
+        // v139：展开面板只列其余置顶，首条已是顶部主条，不再重复；顶部主条可直接点进内容
+        + (multi ? '<div class="pin-panel" id="pinPanel">' + pinned.slice(1).map(function (p) {
           return '<div class="pin-row" data-id="' + esc(p.id) + '"><span class="pin-tag">置顶</span>'
             + '<span class="pin-row-title">' + esc(p.title) + '</span>'
             + (isPostNew(p) ? '<span class="post-new-flag pin-new">新</span>' : '') + '</div>';
@@ -783,19 +819,28 @@
     const panel = bar.querySelector('#pinPanel');
     // v113：展开/收起只切样式 + 改 panel 高度，不重建列表 DOM——
     // 下方卡片被 panel 高度变化平滑推开（弹动），且不会重播入场动画、不闪一下。
-    function applyOpen(open) {
+    // v139：instant=true 时先禁过渡再设高度，避免重绘后「已展开」状态还从 0 弹开一次。
+    function applyOpen(open, instant) {
       pinnedOpenState[category] = open;
+      if (instant) bar.classList.add('no-anim');
       bar.classList.toggle('open', open);
       if (panel) {
         if (open) panel.style.maxHeight = panel.scrollHeight + 'px';
         else panel.style.maxHeight = '0px';
       }
+      if (instant) {
+        if (panel) void panel.offsetHeight;
+        bar.classList.remove('no-anim');
+      }
     }
-    if (getPinnedOpen(category) && panel) panel.style.maxHeight = panel.scrollHeight + 'px';
-    if (head) head.addEventListener('click', function () {
-      if (head.dataset.multi === '1') applyOpen(!getPinnedOpen(category));
-      else openDetail(head.dataset.id);
+    if (getPinnedOpen(category) && panel) applyOpen(true, true);
+    // 小三角独立热区负责展开/收起；顶部主条点击直接进入首条置顶内容
+    const toggle = bar.querySelector('[data-pin-toggle]');
+    if (toggle) toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      applyOpen(!getPinnedOpen(category));
     });
+    if (head) head.addEventListener('click', function () { openDetail(head.dataset.id); });
     bar.querySelectorAll('.pin-row').forEach(function (row) {
       row.addEventListener('click', function () { openDetail(row.dataset.id); });
     });
@@ -1502,12 +1547,14 @@
     markPostSeen(p);
     const cardEl = document.querySelector('.card[data-id="' + id + '"]');
     if (cardEl) { const f = cardEl.querySelector('.post-new-flag'); if (f) f.remove(); }
-    // 点开置顶帖后清掉对应「新」标记：展开态对应行 + 收起态栏标记（无其它未读置顶时）
+    // 点开置顶帖后清掉对应「新」标记：顶部主条 + 展开面板对应行（v139 不再重复首条）
     const bar = document.querySelector('#pinBar');
     if (bar) {
+      const head = bar.querySelector('#pinBarMain');
+      if (head && head.dataset.id === id) { const d = head.querySelector('.pin-new'); if (d) d.remove(); }
       const row = bar.querySelector('.pin-row[data-id="' + id + '"]');
       if (row) { const d = row.querySelector('.pin-new'); if (d) d.remove(); }
-      const stillNew = Array.prototype.some.call(bar.querySelectorAll('.pin-row'), function (r) {
+      const stillNew = Array.prototype.some.call(bar.querySelectorAll('.pin-bar-main, .pin-row'), function (r) {
         return r.querySelector('.pin-new');
       });
       if (!stillNew) { const bd = bar.querySelector('#pinDotBar'); if (bd) bd.remove(); }

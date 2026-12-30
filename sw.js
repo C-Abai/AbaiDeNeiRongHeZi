@@ -1,4 +1,4 @@
-const CACHE = 'contentbox-v138';
+const CACHE = 'contentbox-v139';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
@@ -7,14 +7,14 @@ const ASSETS = [
   './watch.html?sharecode=' + SC,
   // v125：PC 端独立页与配套资源，必须进白名单才能离线打开
   './pc.html?sharecode=' + SC,
-  './css/pc.css?sharecode=' + SC + '&pv=v138',
+  './css/pc.css?sharecode=' + SC + '&pv=v139',
   './css/pc-edit.css?sharecode=' + SC,
-  './js/pc.js?sharecode=' + SC + '&pv=v138',
-  './css/style.css?sharecode=' + SC,
+  './js/pc.js?sharecode=' + SC + '&pv=v139',
+  './css/style.css?sharecode=' + SC + '&pv=v139',
   './css/splash.css?sharecode=' + SC,
   './js/store.js?sharecode=' + SC,
   './js/notice.js?sharecode=' + SC,
-  './js/app.js?sharecode=' + SC,
+  './js/app.js?sharecode=' + SC + '&pv=v139',
   './js/splash.js?sharecode=' + SC,
   './js/admin.js?sharecode=' + SC,
   './splash-icon.jpg?sharecode=' + SC,
