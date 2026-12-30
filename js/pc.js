@@ -663,6 +663,21 @@
     }
     $('#syncText').textContent = '刚刚同步 · ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   };
+  // v138：公开端禁止非输入区出现文本插入光标（含浏览器「插入光标浏览」模式）
+  function isEditableTarget(t) {
+    return !!(t && t.closest && t.closest('#search, textarea, [contenteditable="true"], .drawer-body'));
+  }
+  document.addEventListener('selectstart', function (e) {
+    if (isEditableTarget(e.target)) return;
+    e.preventDefault();
+  });
+  document.addEventListener('pointerdown', function (e) {
+    if (isEditableTarget(e.target)) return;
+    setTimeout(function () {
+      var s = window.getSelection && window.getSelection();
+      if (s && s.removeAllRanges) s.removeAllRanges();
+    }, 0);
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeDetail();
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); }

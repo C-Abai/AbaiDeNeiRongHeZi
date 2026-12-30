@@ -17,7 +17,9 @@ html[data-theme="light"] body.pc-edit-mode {
   --text: #1b2029 !important; --text-2: #5f6774 !important; --text-3: #98a0ac !important;
   --line: rgba(30,40,60,.075) !important; --line-2: rgba(30,40,60,.045) !important;
 }
-body.pc-edit-mode { overflow: hidden; background: var(--bg); }
+body.pc-edit-mode { overflow: hidden; background: var(--bg); user-select: auto !important; -webkit-user-select: auto !important; caret-color: auto !important; }
+/* 编辑态复用 pc.css，需还原文本可选与光标，保证虚线文本框可正常输入 */
+body.pc-edit-mode .pce-text { caret-color: var(--text) !important; }
 body.pc-edit-mode .wallpaper { display: none !important; }
 /* 覆盖 style.css 的 .app（max-width/居中/纵向flex），恢复 pc.css 宽屏横排 */
 body.pc-edit-mode #app { max-width: none !important; width: 100% !important; margin: 0 !important; }

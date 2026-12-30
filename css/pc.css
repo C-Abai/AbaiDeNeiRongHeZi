@@ -29,7 +29,9 @@ html[data-theme="dark"]{
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;-webkit-font-smoothing:antialiased;transition:background .5s ease,color .5s ease}
+body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;-webkit-font-smoothing:antialiased;transition:background .5s ease,color .5s ease;user-select:none;-webkit-user-select:none;caret-color:transparent}
+/* v138：公开端只允许真正的输入/阅读区出现文本光标；其余空白与标题区点击不再闪出竖条 */
+#search,textarea,[contenteditable="true"],.drawer-body{user-select:text;-webkit-user-select:text;caret-color:var(--text)}
 
 /* ambient：克制的两团光晕 */
 .ambient{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
