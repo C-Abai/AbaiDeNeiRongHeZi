@@ -421,7 +421,7 @@
       });
       // 注册 URL 带 &v= 版本号：每次部署脚本地址都不同，浏览器必须重新下载 SW，
       // 不再依赖对 sw.js 的 HTTP 缓存复用，从而「一次刷新就生效」，杜绝反复刷新才更新的卡顿。
-      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=139').then(function (reg) {
+      navigator.serviceWorker.register('sw.js?sharecode=LXZ6WX2ERL&v=140').then(function (reg) {
         if (!reg) return;
         // 主动触发一次更新检查（register 本身也会检查，这里再兜一层，缩短检测时延）
         if (reg.update) { try { reg.update(); } catch (e) {} }
@@ -1117,9 +1117,11 @@
     const links = cfgLinks.concat(myLinks);
     const groups = cfgGroups.concat(myGroups);
     let html = '';
-    function linkCard(lk) {
+    function linkCard(lk, grid) {
       const safeUrl = /^https?:\/\//i.test(lk.url || '') ? lk.url : '#';
-      const ic = lk.icon ? '<img class="link-ic" src="' + esc(lk.icon) + '" alt=""/>' : '';
+      const ic = lk.icon
+        ? '<img class="link-ic" src="' + esc(lk.icon) + '" alt=""/>'
+        : (grid ? '<span class="link-ic-ph">🔗</span>' : '');
       const badge = lk.__local ? '<span class="link-local-badge">本地</span>' : '';
       const del = lk.__local ? '<button class="link-del" data-lid="' + esc(lk.id) + '">删除</button>' : '';
       // 影视类分组（影视/视频/TV 等）：走应用内观看页，支持横屏全屏，避免跳外部后无法控制全屏方向
@@ -1129,26 +1131,31 @@
       })();
       const href = inWatch ? ('watch.html?url=' + encodeURIComponent(safeUrl) + '&name=' + encodeURIComponent(lk.title || '影视')) : safeUrl;
       const linkAttr = inWatch ? '' : ' target="_blank" rel="noopener noreferrer"';
-      return '<a class="card link-item" href="' + esc(href) + '"' + linkAttr + '>'
+      const openFlag = grid ? '' : '<span class="pin-flag">打开 ↗</span>';
+      return '<a class="card link-item' + (grid ? ' link-tile' : '') + '" href="' + esc(href) + '"' + linkAttr + '>'
         + (ic ? '<div class="link-ic-wrap">' + ic + '</div>' : '')
         + '<div class="card-body">'
         + '<div class="card-title">' + esc(lk.title) + badge + '</div>'
         + (lk.description ? '<p class="card-desc">' + esc(lk.description) + '</p>' : '')
-        + (lk.showUrl !== false ? '<p class="card-desc">' + esc(lk.url) + '</p>' : '') + '</div>'
-        + '<div class="row" style="flex:none;align-items:center;gap:8px">' + del
-        + '<span class="pin-flag">打开 ↗</span></div></a>';
+        + (lk.showUrl !== false ? '<p class="card-desc' + (grid ? ' link-tile-url' : '') + '">' + esc(lk.url) + '</p>' : '') + '</div>'
+        + '<div class="row link-tile-row" style="flex:none;align-items:center;gap:8px">' + del + openFlag + '</div></a>';
     }
     // 合集折叠块：默认展开；点击标题头展开/收拢，状态存 localStorage 记忆
-    function groupBlock(gid, gname, items) {
+    // v140：站点分组改为两列网格卡片 + emoji/副标题分组头，折叠与本地/影视逻辑保持不变
+    function groupBlock(gid, gname, items, g) {
       let collapsed = false;
       try { collapsed = localStorage.getItem('cb_grp_' + gid) === '1'; } catch (e) {}
-      return '<div class="link-group" data-gid="' + esc(gid) + '">'
+      const emo = (g && g.emoji) || '🔗';
+      const sub = (g && g.subtitle) || '';
+      return '<div class="link-group link-group-grid" data-gid="' + esc(gid) + '">'
         + '<div class="link-group-head' + (collapsed ? ' closed' : '') + '">'
+        + '<span class="lg-emoji">' + esc(emo) + '</span>'
         + '<span class="link-group-title">' + esc(gname) + '</span>'
+        + (sub ? '<span class="lg-sub">' + esc(sub) + '</span>' : '')
         + '<span class="link-group-count">' + items.length + '</span>'
         + '<span class="link-group-arrow">▼</span></div>'
         + '<div class="link-group-body"' + (collapsed ? ' style="display:none"' : '') + '>'
-        + items.map(function (l) { return linkCard(l); }).join('')
+        + '<div class="link-tiles">' + items.map(function (l) { return linkCard(l, true); }).join('') + '</div>'
         + '</div></div>';
     }
     if (links.length) {
@@ -1158,15 +1165,16 @@
         sorted.forEach(function (g) {
           const gl = links.filter(function (l) { return l.groupId === g.id; })
             .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
-          if (gl.length) html += groupBlock(g.id, g.name, gl);
+          if (gl.length) html += groupBlock(g.id, g.name, gl, g);
         });
         const ungr = links.filter(function (l) {
           return !l.groupId || !groups.some(function (g) { return g.id === l.groupId; });
         }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
-        if (ungr.length) html += groupBlock('other', '其他', ungr);
+        if (ungr.length) html += groupBlock('other', '其他站点', ungr, { emoji: '🔗', subtitle: '更多常用入口' });
       } else {
-        links.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); })
-          .forEach(function (l) { html += linkCard(l); });
+        const flat = links.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); })
+          .map(function (l) { return linkCard(l, true); }).join('');
+        html += '<div class="link-tiles">' + flat + '</div>';
       }
     }
     // 小工具区块：移到黑科技栏底部，默认收起；展开为两列磁贴网格（点磁贴弹窗打开工具，保持页面整洁）

@@ -203,7 +203,7 @@
     document.getElementById('previewClose').onclick = closePreview;
     document.getElementById('previewRefresh').onclick = function () {
       previewReady = false;
-      document.getElementById('previewFrame').src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v139';
+      document.getElementById('previewFrame').src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v140';
     };
   }
   function openPreview() {
@@ -214,7 +214,7 @@
     ov.classList.add('show');
     const f = document.getElementById('previewFrame');
     if (!f.src || f.src.indexOf('preview.html') < 0) {
-      f.src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v139';
+      f.src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v140';
     }
   }
   function closePreview() {
@@ -1972,12 +1972,13 @@
       groups.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).forEach(function (g, idx, arr) {
         const cnt = links.filter(function (l) { return l.groupId === g.id; }).length;
         groupRows += '<div class="card adm-card" style="padding:10px 12px;margin-bottom:8px"><div class="card-body">'
-          + '<div class="card-title" style="font-size:14px">📁 ' + esc(g.name) + '</div>'
+          + '<div class="card-title" style="font-size:14px">' + esc(g.emoji || '📁') + ' ' + esc(g.name)
+          + (g.subtitle ? '<span style="font-size:11px;color:var(--muted);font-weight:400"> · ' + esc(g.subtitle) + '</span>' : '') + '</div>'
           + '<p class="card-desc">' + cnt + ' 个快捷方式</p></div>'
           + '<div class="adm-actions">'
           + (idx > 0 ? '<button class="btn ghost" data-g-up="' + g.id + '">↑</button>' : '')
           + (idx < arr.length - 1 ? '<button class="btn ghost" data-g-down="' + g.id + '">↓</button>' : '')
-          + '<button class="btn ghost" data-g-ren="' + g.id + '">改名</button>'
+          + '<button class="btn ghost" data-g-ren="' + g.id + '">编辑</button>'
           + '<button class="btn danger" data-g-del="' + g.id + '">取消合集</button></div></div>';
       });
 
@@ -1996,7 +1997,7 @@
         + '<div class="checkbox-row"><label class="switch"><input type="checkbox" id="lk_showurl" checked/><span class="slider"></span></label><label for="lk_showurl">在公开端展示网址（关闭后卡片只显示名称与介绍）</label></div>'
         + '<div class="row"><button class="btn" id="lk_add">添加快捷方式</button><button class="btn ghost" id="lk_save">保存更改</button></div>'
         + '<div id="lk_list" style="margin-top:14px">' + linkRows + '</div>'
-        + '<p class="help">「添加快捷方式」即新增一条；「保存更改」保存本区全部改动（含合集归属、图标、介绍）。改完点顶部「发布」推上线后所有人可见。合集可新建 / 改名 / 取消（取消后其下快捷方式回到「未分组」）/ 用 ↑↓ 排序；每个快捷方式用「合集」下拉归入对应合集。快捷方式在每个合集（含未分组）内可用「↑ 上移 / ↓ 下移」自定义排序，顺序会同步到公开端。</p></div>';
+        + '<p class="help">「添加快捷方式」即新增一条；「保存更改」保存本区全部改动（含合集归属、图标、介绍）。改完点顶部「发布」推上线后所有人可见。合集可新建 / 编辑（名称、emoji 图标、副标题）/ 取消（取消后其下快捷方式回到「未分组」）/ 用 ↑↓ 排序；每个快捷方式用「合集」下拉归入对应合集。快捷方式在每个合集（含未分组）内可用「↑ 上移 / ↓ 下移」自定义排序，顺序会同步到公开端。</p></div>';
 
       // 工具：上移 / 下移 / 显示切换 / 改名 / 删除
       panel.querySelectorAll('[data-up]').forEach(function (b) {
@@ -2085,10 +2086,10 @@
         const nm = name.trim();
         if (!nm) { toast('名称不能为空'); return; }
         c.linkGroups = c.linkGroups || [];
-        c.linkGroups.push({ id: 'g_' + CBStore.uid(), name: nm, order: c.linkGroups.length + 1 });
+        c.linkGroups.push({ id: 'g_' + CBStore.uid(), name: nm, emoji: '🔗', subtitle: '', order: c.linkGroups.length + 1 });
         CBStore.saveDraft(content);
         draw();
-        toast('已新建合集：' + nm);
+        toast('已新建合集：' + nm + '（点「编辑」可设图标与副标题）');
       };
       panel.querySelectorAll('[data-g-ren]').forEach(function (b) {
         b.onclick = function () {
@@ -2098,7 +2099,13 @@
           if (v === null) return;
           const nm = v.trim();
           if (!nm) { toast('名称不能为空'); return; }
+          const em = prompt('分组图标 emoji（可留空，默认 🔗）：', g.emoji || '🔗');
+          if (em === null) return;
+          const sb = prompt('分组副标题（可留空）：', g.subtitle || '');
+          if (sb === null) return;
           g.name = nm;
+          g.emoji = em.trim() || '🔗';
+          g.subtitle = sb.trim();
           CBStore.saveDraft(content);
           draw();
         };

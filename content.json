@@ -166,11 +166,15 @@
       {
         "id": "g_pmvrqfjl8vety5",
         "name": "效率工具箱",
+        "emoji": "🧰",
+        "subtitle": "日常工作的小帮手",
         "order": 1
       },
       {
         "id": "g_pmvta2f9k06b3q",
         "name": "影视-音乐",
+        "emoji": "🎬",
+        "subtitle": "一点即达",
         "order": 2
       }
     ],

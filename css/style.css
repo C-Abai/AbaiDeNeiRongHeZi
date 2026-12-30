@@ -529,6 +529,61 @@ input[type=range] { width: 100%; accent-color: var(--green); }
 .link-ic-wrap { display: flex; align-items: center; margin-bottom: 6px; }
 .link-ic-mini { margin-bottom: 6px; }
 
+/* v140 手机端「工具」页快捷站点：两列网格卡片 + emoji/副标题分组头，保留折叠与本地/影视逻辑 */
+.link-group-grid .link-group-head {
+  margin: 18px 2px 9px;
+  padding: 0 2px 9px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  gap: 6px;
+}
+.link-group-grid .lg-emoji { font-size: 16px; line-height: 1; flex: none; }
+.link-group-grid .link-group-title { font-size: 15px; font-weight: 700; padding-left: 0; }
+.link-group-grid .lg-sub {
+  font-size: 11.5px; color: var(--muted); flex: 1; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.link-group-grid .link-group-count {
+  font-size: 10px; background: transparent; padding: 0; color: var(--muted); opacity: .72;
+}
+.link-group-grid .link-group-arrow { font-size: 10px; opacity: .55; }
+.link-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 0 4px; }
+.link-tile {
+  position: relative; align-items: center; padding: 11px 10px;
+  margin-bottom: 0; border-radius: 16px; gap: 8px; min-width: 0;
+}
+.link-tile .link-ic-wrap {
+  margin-bottom: 0; flex: none; width: 40px; height: 40px; border-radius: 11px;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .72); border: 1px solid rgba(0, 0, 0, .04);
+}
+.link-tile .link-ic { width: 100%; height: 100%; border-radius: 0; object-fit: cover; }
+.link-tile .link-ic-ph { font-size: 20px; line-height: 1; }
+.link-tile .card-body { flex: 1; min-width: 0; }
+.link-tile .card-title {
+  font-size: 13px; font-weight: 600; line-height: 1.32; margin-bottom: 3px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.link-tile .card-desc { font-size: 10.5px; line-height: 1.35; -webkit-line-clamp: 1; }
+.link-tile .link-tile-url { opacity: .8; }
+.link-tile .link-local-badge { font-size: 9px; padding: 0 4px; margin-left: 3px; }
+.link-tile .link-tile-row { display: contents; }
+.link-tile .link-del { position: absolute; top: 5px; right: 5px; padding: 2px 5px; font-size: 10px; }
+body.dim .link-group-grid .link-group-head,
+body.has-wallpaper .link-group-grid .link-group-head {
+  background: transparent; border: none; border-bottom: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+body.dim .link-group-grid .lg-sub,
+body.dim .link-group-grid .link-group-count,
+body.dim .link-group-grid .link-group-arrow { color: #aeb4be; }
+body.dim .link-tile .link-ic-wrap { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .10); }
+
 /* 公开端「关于」页隐藏的作者入口 + 作者面板 */
 .author-entry {
   display: block; margin: 26px auto 0; background: none; border: none;
