@@ -203,7 +203,7 @@
     document.getElementById('previewClose').onclick = closePreview;
     document.getElementById('previewRefresh').onclick = function () {
       previewReady = false;
-      document.getElementById('previewFrame').src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v140';
+      document.getElementById('previewFrame').src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v141';
     };
   }
   function openPreview() {
@@ -214,7 +214,7 @@
     ov.classList.add('show');
     const f = document.getElementById('previewFrame');
     if (!f.src || f.src.indexOf('preview.html') < 0) {
-      f.src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v140';
+      f.src = 'preview.html?sharecode=LXZ6WX2ERL&preview=1&pv=v141';
     }
   }
   function closePreview() {
@@ -1972,7 +1972,7 @@
       groups.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).forEach(function (g, idx, arr) {
         const cnt = links.filter(function (l) { return l.groupId === g.id; }).length;
         groupRows += '<div class="card adm-card" style="padding:10px 12px;margin-bottom:8px"><div class="card-body">'
-          + '<div class="card-title" style="font-size:14px">' + esc(g.emoji || '📁') + ' ' + esc(g.name)
+          + '<div class="card-title" style="font-size:14px;cursor:pointer" data-g-edit="' + g.id + '">' + esc(g.emoji || '📁') + ' ' + esc(g.name)
           + (g.subtitle ? '<span style="font-size:11px;color:var(--muted);font-weight:400"> · ' + esc(g.subtitle) + '</span>' : '') + '</div>'
           + '<p class="card-desc">' + cnt + ' 个快捷方式</p></div>'
           + '<div class="adm-actions">'
@@ -2079,35 +2079,60 @@
         });
       }
 
-      // 合集管理
-      $('#g_add').onclick = function () {
-        const name = prompt('合集名称：', '新合集');
-        if (name === null) return;
-        const nm = name.trim();
-        if (!nm) { toast('名称不能为空'); return; }
-        c.linkGroups = c.linkGroups || [];
-        c.linkGroups.push({ id: 'g_' + CBStore.uid(), name: nm, emoji: '🔗', subtitle: '', order: c.linkGroups.length + 1 });
-        CBStore.saveDraft(content);
-        draw();
-        toast('已新建合集：' + nm + '（点「编辑」可设图标与副标题）');
-      };
-      panel.querySelectorAll('[data-g-ren]').forEach(function (b) {
-        b.onclick = function () {
-          const g = (c.linkGroups || []).find(function (x) { return x.id === b.dataset.gRen; });
-          if (!g) return;
-          const v = prompt('修改合集名称：', g.name);
-          if (v === null) return;
-          const nm = v.trim();
-          if (!nm) { toast('名称不能为空'); return; }
-          const em = prompt('分组图标 emoji（可留空，默认 🔗）：', g.emoji || '🔗');
-          if (em === null) return;
-          const sb = prompt('分组副标题（可留空）：', g.subtitle || '');
-          if (sb === null) return;
-          g.name = nm;
-          g.emoji = em.trim() || '🔗';
-          g.subtitle = sb.trim();
+      // 合集整体编辑弹窗（名称 + emoji + 副标题 + 实时预览），新建与编辑共用
+      function openGroupEditor(g) {
+        const isNew = !g;
+        const emoList = ['🧰', '🎬', '🔗', '📁', '🛠', '📚', '🎵', '📺', '⭐', '🚀', '💡', '🎮', '📰', '🧩', '❤️', '🔥'];
+        const curEmo = (g && g.emoji) || '🔗';
+        const m = $('#modal');
+        m.innerHTML = '<button class="close" id="mClose">×</button><h3>' + (isNew ? '新建合集' : '编辑合集') + '</h3>'
+          + '<div class="field"><label>合集名称</label><input type="text" id="ge_name" value="' + esc(g ? g.name : '') + '" placeholder="如：效率工具箱"/></div>'
+          + '<div class="field"><label>图标 emoji（可直接输入或点选）</label>'
+          + '<input type="text" id="ge_emoji" value="' + esc(curEmo) + '" maxlength="12"/>'
+          + '<div class="ge-emojis">' + emoList.map(function (e) {
+            return '<button type="button" class="ge-emo' + (e === curEmo ? ' active' : '') + '">' + e + '</button>';
+          }).join('') + '</div></div>'
+          + '<div class="field"><label>副标题（显示在名称右侧）</label><input type="text" id="ge_sub" value="' + esc((g && g.subtitle) || '') + '" placeholder="如：日常工作的小帮手"/></div>'
+          + '<div class="field"><label>分组预览</label><div class="ge-preview" id="gePreview"></div></div>'
+          + '<div class="row"><button class="btn" id="geSave">保存</button><button class="btn ghost" id="geCancel">取消</button></div>';
+        $('#modalMask').classList.add('show');
+        function drawPreview() {
+          $('#gePreview').innerHTML = '<span class="ge-p-emoji">' + esc($('#ge_emoji').value.trim() || '🔗') + '</span>'
+            + '<b>' + esc($('#ge_name').value.trim() || '合集名称') + '</b>'
+            + '<span class="ge-p-sub">' + esc($('#ge_sub').value.trim()) + '</span>';
+        }
+        drawPreview();
+        ['ge_name', 'ge_emoji', 'ge_sub'].forEach(function (id) { $('#' + id).oninput = drawPreview; });
+        m.querySelectorAll('.ge-emo').forEach(function (b) {
+          b.onclick = function () {
+            $('#ge_emoji').value = b.textContent;
+            m.querySelectorAll('.ge-emo').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active');
+            drawPreview();
+          };
+        });
+        $('#mClose').onclick = closeModal;
+        $('#geCancel').onclick = closeModal;
+        $('#geSave').onclick = function () {
+          const nm = $('#ge_name').value.trim();
+          if (!nm) { toast('合集名称不能为空'); return; }
+          const em = $('#ge_emoji').value.trim() || '🔗';
+          const sb = $('#ge_sub').value.trim();
+          c.linkGroups = c.linkGroups || [];
+          if (isNew) c.linkGroups.push({ id: 'g_' + CBStore.uid(), name: nm, emoji: em, subtitle: sb, order: c.linkGroups.length + 1 });
+          else { g.name = nm; g.emoji = em; g.subtitle = sb; }
           CBStore.saveDraft(content);
-          draw();
+          closeModal(); draw();
+          toast(isNew ? '已新建合集：' + nm : '已保存合集修改');
+        };
+      }
+      // 合集管理
+      $('#g_add').onclick = function () { openGroupEditor(null); };
+      panel.querySelectorAll('[data-g-ren], [data-g-edit]').forEach(function (b) {
+        b.onclick = function () {
+          const gid = b.dataset.gRen || b.dataset.gEdit;
+          const g = (c.linkGroups || []).find(function (x) { return x.id === gid; });
+          if (g) openGroupEditor(g);
         };
       });
       panel.querySelectorAll('[data-g-del]').forEach(function (b) {
