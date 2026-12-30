@@ -1,4 +1,4 @@
-const CACHE = 'contentbox-v135';
+const CACHE = 'contentbox-v136';
 const SC = 'LXZ6WX2ERL';
 const ASSETS = [
   './index.html?sharecode=' + SC,
@@ -7,9 +7,9 @@ const ASSETS = [
   './watch.html?sharecode=' + SC,
   // v125：PC 端独立页与配套资源，必须进白名单才能离线打开
   './pc.html?sharecode=' + SC,
-  './css/pc.css?sharecode=' + SC,
+  './css/pc.css?sharecode=' + SC + '&pv=v136',
   './css/pc-edit.css?sharecode=' + SC,
-  './js/pc.js?sharecode=' + SC,
+  './js/pc.js?sharecode=' + SC + '&pv=v136',
   './css/style.css?sharecode=' + SC,
   './css/splash.css?sharecode=' + SC,
   './js/store.js?sharecode=' + SC,
@@ -77,24 +77,26 @@ function netFirst(event) {
     .catch(() => caches.open(CACHE).then((c) => c.match(event.request)));
 }
 
-// 【v112】导航专用：缓存优先 + 后台静默更新。
-// 桌面图标启动的 URL 多为根路径「/?sharecode=...」，而预缓存 key 是
-// 「/index.html?sharecode=...」，精确匹配会落空又走网络。这里显式回退到预缓存的 index.html。
+// 【v136】根路径导航按 UA 直接分流：桌面 UA 直接给 pc.html 壳，移动端给 index.html。
+// 这样桌面首次打开正式分享链接时连 index.html 都不加载，彻底消除「先出移动版、刷新才变电脑版」。
+// pc.html / index.html 等具名页面绝不回退，保持原样。
+function isDesktopUA(req) {
+  const ua = req.headers.get('user-agent') || '';
+  return !/ContentBoxApp|Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
+}
 function navStale(event) {
   const req = event.request;
-  return caches.open(CACHE).then((cache) =>
-    cache.match(req).then((hit) => {
-      const seedUrl = './index.html?sharecode=' + SC;
-      // v125：只有根路径才能回退 index.html；pc.html 等具名页面绝不回退，
-      // 否则首次访问 PC 页会被 SW 误送成移动首页。
-      const isRoot = /^https?:\/\/[^/]+\/?(\?|$)/.test(req.url);
-      const ready = hit || (isRoot ? cache.match(seedUrl) : null);
-      const network = fetch(new Request(req, { cache: 'reload' }))
-        .then((res) => { if (res && res.status === 200) cache.put(req, res.clone()); return res; })
-        .catch(() => ready);
-      return ready || network;
-    })
-  );
+  return caches.open(CACHE).then((cache) => {
+    const isRoot = /^https?:\/\/[^/]+\/?(\?|$)/.test(req.url);
+    const toPc = isRoot && isDesktopUA(req);
+    const seedUrl = toPc ? './pc.html?sharecode=' + SC : './index.html?sharecode=' + SC;
+    const ready = isRoot ? cache.match(seedUrl) : cache.match(req);
+    const netReq = new Request(toPc ? seedUrl : req, { cache: 'reload' });
+    const network = fetch(netReq)
+      .then((res) => { if (res && res.status === 200) cache.put(isRoot ? seedUrl : req, res.clone()); return res; })
+      .catch(() => ready);
+    return ready || network;
+  });
 }
 
 // 缓存优先（即时返回）+ 后台静默刷新：应用外壳走这条，重开即秒开、无网络往返。

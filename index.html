@@ -1,19 +1,29 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-page-node-id="yK8sGKYsVM4mwS7BBN7cyF" style="--green: #07c160; --green-d: #06a653; --bg: #f5f6f8; --card: #ffffff; --text: #1f2329;"><head data-page-node-id="qKHNDzDwY3dWri5ByrRM6D">
   <meta charset="utf-8" data-page-node-id="0wmmU6Q5EYlYoUDWHyNCMU">
-  <!-- v125：PC 端分流——宽屏桌面自动进入 pc.html；APK 壳与手机/平板强制留移动版。
-       只判一次、不绑 resize（拖窗口不横跳）；sharecode 原样透传，禁止用 location.origin 拼接。 -->
+  <!-- v136：PC 端分流——宽屏桌面自动进入 pc.html；APK 壳与手机/平板强制留移动版。
+       只判一次、不绑 resize（拖窗口不横跳）；sharecode 原样透传，禁止用 location.origin 拼接。
+       v136 修正：①触摸屏 Windows 笔记本不再因 maxTouchPoints>0 被误判成手机（改用粗指针判定）；
+       ②宽度阈值 900→768 且取窗口/屏幕宽度最大值（防窗口刚开时 innerWidth 未稳定导致首次误判）；
+       ③从正式分享链接（根路径）进入时清除上次「切到移动版」遗留的会话标记；
+       ④跳转前隐藏文档，杜绝移动版首帧闪现。 -->
   <script>
   (function(){
     try{
+      var isRootPath = location.pathname === '/' || location.pathname === '';
+      if (isRootPath) sessionStorage.removeItem('cb_force_mobile');
       if(sessionStorage.getItem('cb_force_mobile')==='1')return;
       var ua=navigator.userAgent||'';
       if(/ContentBoxApp/i.test(ua))return;
       if(/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua))return;
-      if((navigator.maxTouchPoints||0)>0)return;
-      if(window.innerWidth<900)return;
+      var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if(coarse && (navigator.maxTouchPoints||0)>0)return;
+      var w=Math.max(window.innerWidth||0,window.outerWidth||0,screen.width||0);
+      if(w<768)return;
       var q=location.search||('?sharecode=LXZ6WX2ERL');
       if(q.indexOf('sharecode=')<0)q+='&sharecode=LXZ6WX2ERL';
+      document.documentElement.style.visibility='hidden';
+      setTimeout(function(){document.documentElement.style.visibility='';},1500);
       location.replace('pc.html'+q+location.hash);
     }catch(e){}
   })();
